@@ -1,4 +1,4 @@
-<html<!DOCTYPE html>
+<html><!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
@@ -444,7 +444,7 @@
     <div class="panel-body chat-log" id="chatLog">
       <div class="msg ai">
         <div class="msg-meta">DARVIS // LOCAL BRAIN</div>
-        Systems online, sir. Local conversational brain active—no API keys or Wikipedia lookups.
+        Systems online, sir. Chat normally with my local brain, or say "Use AI to tell me what is Roblox?" for Wikipedia.
       </div>
     </div>
   </aside>
@@ -463,7 +463,7 @@
 
       <button class="talk-btn" id="talkBtn" onclick="toggleListening()" aria-label="Speak to Darvis">🎙</button>
       <div class="live-transcript" id="liveTranscript">Tap the red core to speak.</div>
-      <div class="talk-hint" id="talkHint">LOCAL BRAIN • ZERO API</div>
+      <div class="talk-hint" id="talkHint">LOCAL BRAIN • ON-DEMAND WIKI</div>
     </div>
   </main>
 
@@ -743,7 +743,7 @@
       m === 'LISTENING' ? 'LISTENING... SPEAK NOW' :
       m === 'THINKING' ? 'THINKING...' :
       m === 'SPEAKING' ? 'DARVIS IS SPEAKING...' :
-      'LOCAL BRAIN • ZERO API';
+      'LOCAL BRAIN • ON-DEMAND WIKI';
   }
 
   function addLog(role, text) {
@@ -833,10 +833,155 @@
     return null;
   }
 
-  function localBrain(raw) {
+  /* On-Demand Wikipedia Lookup ("Use AI to find out ..." / "Use AI to tell me ...") */
+  async function fetchWikipediaSummary(rawTopic) {
+    const cleaned = rawTopic
+      .replace(/^(?:find out|tell me|look up|search for|check)\s+/i, '')
+      .replace(/^(?:what is|what are|what was|who is|who was|where is|when was)\s+/i, '')
+      .replace(/[?.!]+$/g, '')
+      .trim();
+    if (!cleaned) return null;
+
+    try {
+      const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleaned)}&format=json&origin=*&srlimit=1`;
+      const sRes = await fetch(searchUrl);
+      const sData = await sRes.json();
+      const title = sData?.query?.search?.[0]?.title;
+      if (!title) return null;
+
+      const sumUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
+      const sumRes = await fetch(sumUrl);
+      const sumData = await sumRes.json();
+      if (!sumData?.extract) return null;
+
+      const sentences = sumData.extract.match(/[^.!?]+[.!?]+/g) || [sumData.extract];
+      return sentences.slice(0, 2).join(' ').trim();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function pick(arr) {
+    let choice = arr[Math.floor(Math.random() * arr.length)];
+    if (arr.length > 1 && choice === state.lastReply) {
+      choice = arr[(arr.indexOf(choice) + 1) % arr.length];
+    }
+    state.lastReply = choice;
+    return choice;
+  }
+
+  function address() {
+    if (state.userName) return state.userName;
+    return state.persona === 'jarvis' ? 'sir' : 'boss';
+  }
+
+  function updateRatePitchLabel() {
+    rateVal.textContent = `${Number(setRate.value).toFixed(2)}x / ${Number(setPitch.value).toFixed(2)}`;
+  }
+
+  function setPersona(p) {
+    state.persona = p;
+    btnJarvis.classList.toggle('active', p === 'jarvis');
+    btnFriday.classList.toggle('active', p === 'friday');
+    if (p === 'jarvis') {
+      setRate.value = 1.02; setPitch.value = 0.94;
+    } else {
+      setRate.value = 1.05; setPitch.value = 1.04;
+    }
+    updateRatePitchLabel();
+    populateVoices();
+  }
+
+  function populateVoices() {
+    if (!('speechSynthesis' in window)) return;
+    const voices = speechSynthesis.getVoices();
+    setVoice.innerHTML = '';
+    const matchers = state.persona === 'jarvis'
+      ? [/daniel/i, /arthur/i, /oliver/i, /george/i, /ryan/i, /en-gb/i]
+      : [/moira/i, /emily/i, /siobhan/i, /en-ie/i, /serena/i, /kate/i, /en-gb/i];
+
+    let bestIndex = 0, bestScore = -1;
+    voices.forEach((v, idx) => {
+      const opt = document.createElement('option');
+      opt.value = v.name;
+      opt.textContent = `${v.name} (${v.lang})`;
+      setVoice.appendChild(opt);
+      matchers.forEach((rx, rIdx) => {
+        if (rx.test(v.name) || rx.test(v.lang)) {
+          const score = matchers.length - rIdx;
+          if (score > bestScore) { bestScore = score; bestIndex = idx; }
+        }
+      });
+    });
+    if (voices.length && setVoice.options[bestIndex]) setVoice.selectedIndex = bestIndex;
+  }
+  if ('speechSynthesis' in window) {
+    populateVoices();
+    speechSynthesis.onvoiceschanged = populateVoices;
+  }
+
+  let audioCtx = null;
+  function playChime(freq = 640, duration = 0.08) {
+    if (!setChime.checked) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine'; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + duration);
+    } catch (_) {}
+  }
+
+  function playAlarm() {
+    playChime(880, 0.18);
+    setTimeout(() => playChime(660, 0.18), 220);
+    setTimeout(() => playChime(880, 0.25), 440);
+  }
+
+  function setMode(m) {
+    state.mode = m;
+    coreStateEl.textContent = m === 'IDLE' ? 'STANDBY' : m;
+    talkBtn.classList.toggle('listening', m === 'LISTENING');
+    talkHint.textContent =
+      m === 'LISTENING' ? 'LISTENING... SPEAK NOW' :
+      m === 'THINKING' ? 'THINKING...' :
+      m === 'SPEAKING' ? 'DARVIS IS SPEAKING...' :
+      'LOCAL BRAIN • ON-DEMAND WIKI';
+  }
+
+  function addLog(role, text) {
+    const div = document.createElement('div');
+    div.className = `msg ${role}`;
+    const meta = document.createElement('div');
+    meta.className = 'msg-meta';
+    meta.textContent = role === 'user' ? 'YOU' : 'DARVIS';
+    const body = document.createElement('div');
+    body.textContent = text;
+    div.appendChild(meta); div.appendChild(body);
+    chatLog.appendChild(div);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+
+  function clearLog() {
+    chatLog.innerHTML = '';
+    addLog('ai', `Chat log cleared. Standing by, ${address()}.`);
+  }
+
+  async function localBrain(raw) {
     const clean = raw.replace(/^(hey |hi |ok |okay )?darvis[, ]*/i, '').trim();
     const q = clean.toLowerCase().replace(/[?.!,]+/g, '').trim();
     const name = address();
+
+    // Explicit Wikipedia trigger: "Use AI to find out ..." / "Use AI to tell me ..."
+    const wikiTrigger = clean.match(/^use ai (?:to )?(.+)/i);
+    if (wikiTrigger) {
+      const summary = await fetchWikipediaSummary(wikiTrigger[1]);
+      if (summary) return summary;
+      return `I checked Wikipedia for that, ${name}, but couldn't find a clean summary.`;
+    }
 
     // Secret Admin Panel triggers
     if (/\b(i hate you|hate you)\b/.test(q)) {
@@ -908,7 +1053,7 @@
     if (q.includes('clear log') || q.includes('clear chat')) { clearLog(); return `Log cleared.`; }
 
     return pick([
-      `Got you, ${name}. What would you like to do next?`,
+      `Got you, ${name}. Say "Use AI to tell me..." if you want a Wikipedia lookup.`,
       `I'm listening, ${name}.`,
       `Noted, ${name}.`
     ]);
@@ -969,13 +1114,11 @@
     if (state.isListening) { stopListening(); setMode('IDLE'); } else { startListening(); }
   }
 
-  function handleUserSpeech(text) {
+  async function handleUserSpeech(text) {
     addLog('user', text);
     setMode('THINKING');
-    setTimeout(() => {
-      const reply = localBrain(text);
-      if (reply) respond(reply);
-    }, 180);
+    const reply = await localBrain(text);
+    if (reply) respond(reply);
   }
 
   function respond(reply) {
@@ -1061,4 +1204,4 @@
   draw();
 </script>
 </body>
-</html>></html>
+</html></html>
