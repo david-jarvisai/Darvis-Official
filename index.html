@@ -1,4 +1,4 @@
-<html><!DOCTYPE html>
+<html<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
@@ -263,6 +263,14 @@
     color: var(--text-muted);
   }
 
+  .text-fallback {
+    pointer-events: auto;
+    margin-top: 12px;
+    display: flex;
+    gap: 6px;
+    width: min(340px, 88vw);
+  }
+
   .setting-item {
     margin-bottom: 13px;
     padding-bottom: 11px;
@@ -424,12 +432,14 @@
   }
 
   @media (max-width: 960px) {
+    html, body { overflow: auto; }
     .hud {
+      height: auto;
+      min-height: 100dvh;
       grid-template-columns: 1fr;
-      grid-template-rows: 1fr 180px auto;
-      overflow-y: auto;
+      grid-template-rows: auto 220px auto;
     }
-    .center-stage { min-height: 360px; order: -1; }
+    .center-stage { min-height: 390px; order: -1; }
   }
 </style>
 </head>
@@ -464,6 +474,11 @@
       <button class="talk-btn" id="talkBtn" onclick="toggleListening()" aria-label="Speak to Darvis">🎙</button>
       <div class="live-transcript" id="liveTranscript">Tap the red core to speak.</div>
       <div class="talk-hint" id="talkHint">LOCAL BRAIN • ON-DEMAND WIKI</div>
+
+      <div class="text-fallback">
+        <input class="text-input" id="textCmdInput" type="text" placeholder="Type a command or 'I made you'..." onkeydown="if(event.key==='Enter') submitTypedCommand()" />
+        <button class="mini-btn" onclick="submitTypedCommand()">SEND</button>
+      </div>
     </div>
   </main>
 
@@ -553,6 +568,7 @@
     adminUnlocked: localStorage.getItem('darvis_admin_unlocked') === '1',
     coreSpinBoost: 1,
     stealthHud: false,
+    suppressNextLoop: false,
     lastReply: ''
   };
 
@@ -561,6 +577,7 @@
   const liveTranscript = document.getElementById('liveTranscript');
   const talkBtn = document.getElementById('talkBtn');
   const talkHint = document.getElementById('talkHint');
+  const textCmdInput = document.getElementById('textCmdInput');
   const timerPill = document.getElementById('timerPill');
   const timerDisplay = document.getElementById('timerDisplay');
   const btnJarvis = document.getElementById('btnJarvis');
@@ -578,24 +595,42 @@
   const adminCmdList = document.getElementById('adminCmdList');
   const settingsBadge = document.getElementById('settingsBadge');
 
+  function pick(arr) {
+    let choice = arr[Math.floor(Math.random() * arr.length)];
+    if (arr.length > 1 && choice === state.lastReply) {
+      choice = arr[(arr.indexOf(choice) + 1) % arr.length];
+    }
+    state.lastReply = choice;
+    return choice;
+  }
+
+  function address() {
+    if (state.userName) return state.userName;
+    return state.persona === 'jarvis' ? 'sir' : 'boss';
+  }
+
+  function syncAdminUi() {
+    adminPanel.classList.toggle('unlocked', state.adminUnlocked);
+    settingsBadge.textContent = state.adminUnlocked ? 'ADMIN ROOT' : 'LOCAL AI';
+  }
+
   if (state.userName) setUserName.value = state.userName;
   setUserName.addEventListener('input', () => {
     state.userName = setUserName.value.trim();
     localStorage.setItem('darvis_user_name', state.userName);
   });
+  syncAdminUi();
 
   function setAdminUnlocked(unlocked, reason = '') {
     state.adminUnlocked = unlocked;
     localStorage.setItem('darvis_admin_unlocked', unlocked ? '1' : '0');
-    adminPanel.classList.toggle('unlocked', unlocked);
-    settingsBadge.textContent = unlocked ? 'ADMIN ROOT' : 'LOCAL AI';
+    syncAdminUi();
     if (unlocked) {
       playChime(920, 0.12);
       return reason || `Creator clearance verified, ${address()}. Admin Panel unlocked below Your Name.`;
-    } else {
-      playChime(320, 0.16);
-      return reason || `Understood. Admin Panel revoked and hidden, ${address()}.`;
     }
+    playChime(320, 0.16);
+    return reason || `Understood. Admin Panel revoked and hidden, ${address()}.`;
   }
 
   /* 24 Custom Admin Commands */
@@ -653,20 +688,6 @@
     if (!adminCmdInput.value.trim()) return;
     executeAdminCommand(adminCmdInput.value);
     adminCmdInput.value = '';
-  }
-
-  function pick(arr) {
-    let choice = arr[Math.floor(Math.random() * arr.length)];
-    if (arr.length > 1 && choice === state.lastReply) {
-      choice = arr[(arr.indexOf(choice) + 1) % arr.length];
-    }
-    state.lastReply = choice;
-    return choice;
-  }
-
-  function address() {
-    if (state.userName) return state.userName;
-    return state.persona === 'jarvis' ? 'sir' : 'boss';
   }
 
   function updateRatePitchLabel() {
@@ -812,6 +833,7 @@
   function runShortcut(name) {
     const cleanName = name.replace(/[.!?]+$/, '').trim();
     if (!cleanName) return false;
+    state.suppressNextLoop = true;
     const url = `shortcuts://run-shortcut?name=${encodeURIComponent(cleanName)}`;
     const a = document.createElement('a');
     a.href = url; a.rel = 'noopener';
@@ -824,16 +846,16 @@
       .replace(/(what is|what's|calculate|compute|solve)/gi, '')
       .replace(/times|multiplied by|\bx\b/gi, '*')
       .replace(/divided by/gi, '/').replace(/plus/gi, '+').replace(/minus/gi, '-').trim();
-    if (/^[\d\s+\-*/().]+$/.test(q) && /\d/.test(q) && /[+\-*/]/.test(q)) {
-      try {
-        const res = Function(`"use strict"; return (${q})`)();
-        if (Number.isFinite(res)) return `That equals ${Number.isInteger(res) ? res : Number(res.toFixed(4))}.`;
-      } catch (_) {}
-    }
+    if (!/^[\d\s+\-*/().]+$/.test(q) || !/\d/.test(q) || !/[+\-*/]/.test(q)) return null;
+    const tokens = q.match(/\d+(?:\.\d+)?|[+\-*/()]/g);
+    if (!tokens || tokens.join('') !== q.replace(/\s+/g, '')) return null;
+    try {
+      const res = Function(`"use strict"; return (${tokens.join(' ')})`)();
+      if (Number.isFinite(res)) return `That equals ${Number.isInteger(res) ? res : Number(res.toFixed(4))}.`;
+    } catch (_) {}
     return null;
   }
 
-  /* On-Demand Wikipedia Lookup ("Use AI to find out ..." / "Use AI to tell me ...") */
   async function fetchWikipediaSummary(rawTopic) {
     const cleaned = rawTopic
       .replace(/^(?:find out|tell me|look up|search for|check)\s+/i, '')
@@ -861,134 +883,25 @@
     }
   }
 
-  function pick(arr) {
-    let choice = arr[Math.floor(Math.random() * arr.length)];
-    if (arr.length > 1 && choice === state.lastReply) {
-      choice = arr[(arr.indexOf(choice) + 1) % arr.length];
-    }
-    state.lastReply = choice;
-    return choice;
-  }
-
-  function address() {
-    if (state.userName) return state.userName;
-    return state.persona === 'jarvis' ? 'sir' : 'boss';
-  }
-
-  function updateRatePitchLabel() {
-    rateVal.textContent = `${Number(setRate.value).toFixed(2)}x / ${Number(setPitch.value).toFixed(2)}`;
-  }
-
-  function setPersona(p) {
-    state.persona = p;
-    btnJarvis.classList.toggle('active', p === 'jarvis');
-    btnFriday.classList.toggle('active', p === 'friday');
-    if (p === 'jarvis') {
-      setRate.value = 1.02; setPitch.value = 0.94;
-    } else {
-      setRate.value = 1.05; setPitch.value = 1.04;
-    }
-    updateRatePitchLabel();
-    populateVoices();
-  }
-
-  function populateVoices() {
-    if (!('speechSynthesis' in window)) return;
-    const voices = speechSynthesis.getVoices();
-    setVoice.innerHTML = '';
-    const matchers = state.persona === 'jarvis'
-      ? [/daniel/i, /arthur/i, /oliver/i, /george/i, /ryan/i, /en-gb/i]
-      : [/moira/i, /emily/i, /siobhan/i, /en-ie/i, /serena/i, /kate/i, /en-gb/i];
-
-    let bestIndex = 0, bestScore = -1;
-    voices.forEach((v, idx) => {
-      const opt = document.createElement('option');
-      opt.value = v.name;
-      opt.textContent = `${v.name} (${v.lang})`;
-      setVoice.appendChild(opt);
-      matchers.forEach((rx, rIdx) => {
-        if (rx.test(v.name) || rx.test(v.lang)) {
-          const score = matchers.length - rIdx;
-          if (score > bestScore) { bestScore = score; bestIndex = idx; }
-        }
-      });
-    });
-    if (voices.length && setVoice.options[bestIndex]) setVoice.selectedIndex = bestIndex;
-  }
-  if ('speechSynthesis' in window) {
-    populateVoices();
-    speechSynthesis.onvoiceschanged = populateVoices;
-  }
-
-  let audioCtx = null;
-  function playChime(freq = 640, duration = 0.08) {
-    if (!setChime.checked) return;
-    try {
-      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine'; osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
-      osc.connect(gain); gain.connect(audioCtx.destination);
-      osc.start(); osc.stop(audioCtx.currentTime + duration);
-    } catch (_) {}
-  }
-
-  function playAlarm() {
-    playChime(880, 0.18);
-    setTimeout(() => playChime(660, 0.18), 220);
-    setTimeout(() => playChime(880, 0.25), 440);
-  }
-
-  function setMode(m) {
-    state.mode = m;
-    coreStateEl.textContent = m === 'IDLE' ? 'STANDBY' : m;
-    talkBtn.classList.toggle('listening', m === 'LISTENING');
-    talkHint.textContent =
-      m === 'LISTENING' ? 'LISTENING... SPEAK NOW' :
-      m === 'THINKING' ? 'THINKING...' :
-      m === 'SPEAKING' ? 'DARVIS IS SPEAKING...' :
-      'LOCAL BRAIN • ON-DEMAND WIKI';
-  }
-
-  function addLog(role, text) {
-    const div = document.createElement('div');
-    div.className = `msg ${role}`;
-    const meta = document.createElement('div');
-    meta.className = 'msg-meta';
-    meta.textContent = role === 'user' ? 'YOU' : 'DARVIS';
-    const body = document.createElement('div');
-    body.textContent = text;
-    div.appendChild(meta); div.appendChild(body);
-    chatLog.appendChild(div);
-    chatLog.scrollTop = chatLog.scrollHeight;
-  }
-
-  function clearLog() {
-    chatLog.innerHTML = '';
-    addLog('ai', `Chat log cleared. Standing by, ${address()}.`);
-  }
-
   async function localBrain(raw) {
     const clean = raw.replace(/^(hey |hi |ok |okay )?darvis[, ]*/i, '').trim();
     const q = clean.toLowerCase().replace(/[?.!,]+/g, '').trim();
     const name = address();
 
-    // Explicit Wikipedia trigger: "Use AI to find out ..." / "Use AI to tell me ..."
+    // Secret Admin Panel triggers
+    if (/^(i hate you|hate you)$/.test(q)) {
+      return setAdminUnlocked(false, `Message received. Admin Panel removed, ${name}.`);
+    }
+    if (/^(i made you|i love you|love you)$/.test(q)) {
+      return setAdminUnlocked(true, `Creator access confirmed, ${name}. Admin Panel is now unlocked below Your Name.`);
+    }
+
+    // Explicit Wikipedia trigger
     const wikiTrigger = clean.match(/^use ai (?:to )?(.+)/i);
     if (wikiTrigger) {
       const summary = await fetchWikipediaSummary(wikiTrigger[1]);
       if (summary) return summary;
       return `I checked Wikipedia for that, ${name}, but couldn't find a clean summary.`;
-    }
-
-    // Secret Admin Panel triggers
-    if (/\b(i hate you|hate you)\b/.test(q)) {
-      return setAdminUnlocked(false, `Message received. Admin Panel removed, ${name}.`);
-    }
-    if (/\b(i made you|i love you|love you)\b/.test(q)) {
-      return setAdminUnlocked(true, `Creator access confirmed, ${name}. Admin Panel is now unlocked below Your Name.`);
     }
 
     // Direct slash command if admin is unlocked
@@ -1059,10 +972,9 @@
     ]);
   }
 
-  /* Speech Recognition */
+  /* Speech Recognition (no persistent getUserMedia lock) */
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   let recognition = null;
-  let micStream = null;
 
   function createRecognition() {
     if (!SpeechRecognition) return null;
@@ -1070,7 +982,12 @@
     rec.lang = state.persona === 'friday' ? 'en-IE' : (navigator.language || 'en-GB');
     rec.interimResults = true;
     rec.continuous = false;
-    rec.onstart = () => { state.isListening = true; setMode('LISTENING'); liveTranscript.textContent = 'Listening...'; playChime(780, 0.08); };
+    rec.onstart = () => {
+      state.isListening = true;
+      setMode('LISTENING');
+      liveTranscript.textContent = 'Listening...';
+      playChime(780, 0.08);
+    };
     rec.onresult = (event) => {
       let interim = '', finalText = '';
       for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -1078,30 +995,50 @@
         if (event.results[i].isFinal) finalText += t; else interim += t;
       }
       liveTranscript.textContent = finalText || interim || 'Listening...';
-      if (finalText.trim()) handleUserSpeech(finalText.trim());
+      if (finalText.trim()) {
+        stopListening();
+        handleUserSpeech(finalText.trim());
+      }
     };
-    rec.onerror = () => { state.isListening = false; setMode('IDLE'); liveTranscript.textContent = 'Tap the red core to try again.'; };
-    rec.onend = () => { state.isListening = false; if (state.mode === 'LISTENING') setMode('IDLE'); };
+    rec.onerror = (e) => {
+      state.isListening = false;
+      recognition = null;
+      setMode('IDLE');
+      liveTranscript.textContent = e && e.error === 'not-allowed'
+        ? 'Mic blocked. Allow mic permission or type below.'
+        : 'Tap the red core to try again.';
+    };
+    rec.onend = () => {
+      state.isListening = false;
+      recognition = null;
+      if (state.mode === 'LISTENING') setMode('IDLE');
+    };
     return rec;
   }
 
-  async function ensureMicAccess() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
-    try {
-      if (!micStream) micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      return true;
-    } catch (_) { setMode('IDLE'); liveTranscript.textContent = 'Microphone permission denied.'; return false; }
-  }
-
-  async function startListening() {
+  function startListening() {
+    if (!SpeechRecognition) {
+      liveTranscript.textContent = 'Speech recognition unavailable here. Use the text box below.';
+      return;
+    }
     if ('speechSynthesis' in window) speechSynthesis.cancel();
-    const ok = await ensureMicAccess();
-    if (!ok || !SpeechRecognition) return;
-    try { recognition = createRecognition(); recognition.start(); } catch (_) {}
+    stopListening();
+    try {
+      recognition = createRecognition();
+      recognition.start();
+    } catch (_) {
+      state.isListening = false;
+      recognition = null;
+      setMode('IDLE');
+      liveTranscript.textContent = 'Could not start mic. Type below or retry.';
+    }
   }
 
   function stopListening() {
-    if (recognition && state.isListening) { try { recognition.stop(); } catch (_) {} }
+    if (recognition) {
+      try { recognition.stop(); } catch (_) {}
+      recognition = null;
+    }
     state.isListening = false;
   }
 
@@ -1109,9 +1046,25 @@
     if ('speechSynthesis' in window) {
       const unlock = new SpeechSynthesisUtterance('');
       unlock.volume = 0;
-      speechSynthesis.speak(unlock);
+      try { speechSynthesis.speak(unlock); } catch (_) {}
     }
-    if (state.isListening) { stopListening(); setMode('IDLE'); } else { startListening(); }
+    if (state.isListening || state.mode === 'SPEAKING') {
+      state.suppressNextLoop = true;
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      stopListening();
+      setMode('IDLE');
+      liveTranscript.textContent = 'Tap the red core to speak.';
+    } else {
+      state.suppressNextLoop = false;
+      startListening();
+    }
+  }
+
+  function submitTypedCommand() {
+    const val = textCmdInput.value.trim();
+    if (!val) return;
+    textCmdInput.value = '';
+    handleUserSpeech(val);
   }
 
   async function handleUserSpeech(text) {
@@ -1128,7 +1081,11 @@
   }
 
   function speak(text) {
-    if (!('speechSynthesis' in window)) { setMode('IDLE'); return; }
+    if (!('speechSynthesis' in window)) {
+      setMode('IDLE');
+      state.suppressNextLoop = false;
+      return;
+    }
     speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.rate = parseFloat(setRate.value) || 1.02;
@@ -1136,8 +1093,16 @@
     const chosen = speechSynthesis.getVoices().find(v => v.name === setVoice.value);
     if (chosen) utter.voice = chosen;
     utter.onstart = () => { setMode('SPEAKING'); playChime(520, 0.06); };
-    utter.onend = () => { setMode('IDLE'); if (setAutoLoop.checked) setTimeout(() => startListening(), 400); };
-    utter.onerror = () => setMode('IDLE');
+    utter.onend = () => {
+      setMode('IDLE');
+      const shouldLoop = setAutoLoop.checked && !state.suppressNextLoop;
+      state.suppressNextLoop = false;
+      if (shouldLoop) setTimeout(() => { if (state.mode === 'IDLE') startListening(); }, 450);
+    };
+    utter.onerror = () => {
+      setMode('IDLE');
+      state.suppressNextLoop = false;
+    };
     speechSynthesis.speak(utter);
   }
 
@@ -1204,4 +1169,4 @@
   draw();
 </script>
 </body>
-</html></html>
+</html>></html>
