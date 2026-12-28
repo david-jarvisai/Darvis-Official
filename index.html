@@ -14,7 +14,7 @@
     --core-red-glow: rgba(255, 34, 51, 0.65);
     --text-light: #e6f7ff;
     --text-muted: #7ab8d9;
-    --panel-bg: rgba(3, 14, 28, 0.78);
+    --panel-bg: rgba(3, 14, 28, 0.8);
     --font-mono: 'SF Mono', 'Fira Code', 'Consolas', 'Courier New', monospace;
     --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   }
@@ -36,7 +36,6 @@
     --core-red: #ff4d5a;
   }
 
-  /* GREY SLEEPING STATE (/shut-down) */
   body.sleeping {
     --jarvis-blue: #6e7782;
     --jarvis-blue-dim: rgba(110, 119, 130, 0.14);
@@ -55,9 +54,9 @@
     position: fixed;
     inset: 0;
     background:
-      radial-gradient(circle at 50% 50%, rgba(255, 34, 51, 0.08) 0%, transparent 45%),
-      radial-gradient(circle at 15% 50%, rgba(0, 212, 255, 0.08) 0%, transparent 40%),
-      radial-gradient(circle at 85% 50%, rgba(0, 212, 255, 0.08) 0%, transparent 40%),
+      radial-gradient(circle at 50% 50%, rgba(255, 34, 51, 0.1) 0%, transparent 45%),
+      radial-gradient(circle at 15% 50%, rgba(0, 212, 255, 0.09) 0%, transparent 40%),
+      radial-gradient(circle at 85% 50%, rgba(0, 212, 255, 0.09) 0%, transparent 40%),
       linear-gradient(rgba(0, 212, 255, 0.04) 1px, transparent 1px),
       linear-gradient(90deg, rgba(0, 212, 255, 0.04) 1px, transparent 1px);
     background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px;
@@ -65,17 +64,124 @@
     z-index: 0;
   }
 
+  /* AUTH MENU SCREEN */
+  .auth-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: radial-gradient(circle at 50% 35%, rgba(255, 34, 51, 0.14), rgba(2, 6, 13, 0.96) 65%);
+  }
+  .auth-screen.hidden { display: none; }
+
+  .auth-card {
+    width: min(430px, 100%);
+    background: rgba(4, 17, 34, 0.9);
+    border: 1px solid var(--jarvis-blue-border);
+    border-radius: 18px;
+    padding: 26px 24px;
+    box-shadow: 0 0 50px rgba(0, 212, 255, 0.14), 0 0 36px rgba(255, 34, 51, 0.14);
+    backdrop-filter: blur(18px);
+  }
+
+  .auth-badge {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    color: var(--jarvis-blue);
+    margin-bottom: 6px;
+  }
+
+  .auth-title {
+    font-family: var(--font-mono);
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: 0.24em;
+    color: var(--core-red);
+    text-shadow: 0 0 20px var(--core-red-glow);
+  }
+
+  .auth-sub {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-top: 6px;
+    margin-bottom: 18px;
+    line-height: 1.4;
+  }
+
+  .auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .auth-tab {
+    padding: 9px;
+    border-radius: 10px;
+    border: 1px solid var(--jarvis-blue-border);
+    background: rgba(0, 18, 36, 0.75);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+  }
+  .auth-tab.active {
+    background: rgba(255, 34, 51, 0.2);
+    border-color: var(--core-red);
+    color: #fff;
+    box-shadow: 0 0 14px rgba(255, 34, 51, 0.3);
+  }
+
+  .auth-field { margin-bottom: 12px; }
+  .auth-field label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    color: var(--jarvis-blue);
+    margin-bottom: 6px;
+  }
+
+  .auth-submit {
+    width: 100%;
+    margin-top: 6px;
+    padding: 11px;
+    border-radius: 10px;
+    border: 1px solid var(--core-red);
+    background: linear-gradient(90deg, rgba(255, 34, 51, 0.35), rgba(0, 212, 255, 0.22));
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    cursor: pointer;
+  }
+  .auth-submit:hover { box-shadow: 0 0 22px rgba(255, 34, 51, 0.45); }
+
+  .auth-error {
+    min-height: 1.2em;
+    margin-top: 10px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: #ff7a85;
+  }
+
   .hud {
     position: relative;
     z-index: 1;
     height: 100dvh;
     display: grid;
-    grid-template-columns: 300px 1fr 325px;
+    grid-template-columns: 310px 1fr 325px;
     gap: 14px;
     padding: 14px;
   }
 
   .panel {
+    position: relative;
     background: var(--panel-bg);
     border: 1px solid var(--jarvis-blue-border);
     border-radius: 14px;
@@ -88,23 +194,70 @@
   }
 
   .panel-header {
-    padding: 12px 16px;
+    padding: 12px 14px;
     border-bottom: 1px solid var(--jarvis-blue-border);
     font-family: var(--font-mono);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 700;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.14em;
     color: var(--jarvis-blue);
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
   }
+
+  .header-actions { display: flex; gap: 6px; align-items: center; }
 
   .panel-body {
     flex: 1;
     overflow-y: auto;
     padding: 12px;
+  }
+
+  /* PREVIOUS CHATS DRAWER */
+  .sessions-drawer {
+    position: absolute;
+    inset: 45px 0 0 0;
+    z-index: 10;
+    background: rgba(2, 11, 24, 0.96);
+    backdrop-filter: blur(14px);
+    padding: 12px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+  }
+  .sessions-drawer.open { display: flex; animation: slideIn 0.2s ease; }
+
+  .session-item {
+    border: 1px solid var(--jarvis-blue-border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: rgba(0, 212, 255, 0.06);
+    cursor: pointer;
+    text-align: left;
+    color: var(--text-light);
+  }
+  .session-item:hover, .session-item.active {
+    border-color: var(--core-red);
+    background: rgba(255, 34, 51, 0.14);
+  }
+  .session-title {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .session-meta {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--text-muted);
   }
 
   .chat-log {
@@ -157,7 +310,7 @@
     border: 1px solid var(--jarvis-blue-border);
     color: var(--jarvis-blue);
     font-family: var(--font-mono);
-    font-size: 0.62rem;
+    font-size: 0.64rem;
     padding: 3px 8px;
     border-radius: 6px;
     cursor: pointer;
@@ -209,7 +362,6 @@
     color: #ff99a1;
     margin-bottom: 12px;
   }
-
   body.sleeping .core-state { color: #9aa3ad; }
 
   .timer-pill {
@@ -369,9 +521,9 @@
     border: 1px solid var(--jarvis-blue-border);
     border-radius: 8px;
     color: var(--text-light);
-    padding: 7px 9px;
+    padding: 8px 10px;
     font-family: var(--font-mono);
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     outline: none;
   }
 
@@ -461,26 +613,62 @@
       height: auto;
       min-height: 100dvh;
       grid-template-columns: 1fr;
-      grid-template-rows: auto 220px auto;
+      grid-template-rows: auto 240px auto;
     }
     .center-stage { min-height: 390px; order: -1; }
   }
 </style>
 </head>
 <body>
+<!-- AUTH MENU SCREEN -->
+<section class="auth-screen" id="authScreen" aria-label="Darvis Login or Sign Up">
+  <div class="auth-card">
+    <div class="auth-badge">STARK-LOCAL // ACCESS GATE</div>
+    <div class="auth-title">DARVIS</div>
+    <div class="auth-sub">Sign up or log in to save your profile, chat history, and admin clearance locally on this device.</div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tabLogin" onclick="switchAuthMode('login')">LOG IN</button>
+      <button class="auth-tab" id="tabSignup" onclick="switchAuthMode('signup')">SIGN UP</button>
+    </div>
+
+    <form onsubmit="submitAuth(event)">
+      <div class="auth-field">
+        <label for="authUser">USERNAME</label>
+        <input class="text-input" id="authUser" type="text" autocomplete="username" placeholder="e.g. tony" required />
+      </div>
+      <div class="auth-field">
+        <label for="authPass">PASSWORD</label>
+        <input class="text-input" id="authPass" type="password" autocomplete="current-password" placeholder="At least 4 characters" required />
+      </div>
+      <button class="auth-submit" id="authSubmitBtn" type="submit">ENGAGE DARVIS</button>
+      <div class="auth-error" id="authError"></div>
+    </form>
+  </div>
+</section>
+
+<!-- MAIN HUD -->
 <div class="hud">
-  <!-- LEFT PANEL: CHAT LOG -->
+  <!-- LEFT PANEL: CHAT LOG + ••• SESSIONS DRAWER -->
   <aside class="panel">
     <div class="panel-header">
       <span>CHAT LOG</span>
-      <button class="clear-btn" onclick="clearLog()">CLEAR</button>
-    </div>
-    <div class="panel-body chat-log" id="chatLog">
-      <div class="msg ai">
-        <div class="msg-meta">DARVIS // LOCAL BRAIN</div>
-        Systems online, sir. Say "Run command shut down" or "Run command diagnostics" to run admin commands by voice.
+      <div class="header-actions">
+        <button class="clear-btn" onclick="newChatSession()" title="New chat topic">+ NEW</button>
+        <button class="clear-btn" onclick="clearLog()">CLEAR</button>
+        <button class="clear-btn" id="sessionsBtn" onclick="toggleSessionsDrawer()" title="Previous chats">•••</button>
       </div>
     </div>
+
+    <div class="sessions-drawer" id="sessionsDrawer">
+      <div class="setting-row" style="margin-bottom:4px;">
+        <span class="setting-label" style="margin:0;">PREVIOUS CHATS</span>
+        <button class="mini-btn" onclick="toggleSessionsDrawer(false)">CLOSE</button>
+      </div>
+      <div id="sessionsList" class="chat-log"></div>
+    </div>
+
+    <div class="panel-body chat-log" id="chatLog"></div>
   </aside>
 
   <!-- CENTER: RED DARVIS CORE -->
@@ -497,10 +685,10 @@
 
       <button class="talk-btn" id="talkBtn" onclick="toggleListening()" aria-label="Speak to Darvis">🎙</button>
       <div class="live-transcript" id="liveTranscript">Tap the red core to speak.</div>
-      <div class="talk-hint" id="talkHint">LOCAL BRAIN • VOICE ADMIN • ON-DEMAND WIKI</div>
+      <div class="talk-hint" id="talkHint">LOCAL BRAIN • ON-DEMAND WIKI</div>
 
       <div class="text-fallback">
-        <input class="text-input" id="textCmdInput" type="text" placeholder="Type a command or 'I made you'..." onkeydown="if(event.key==='Enter') submitTypedCommand()" />
+        <input class="text-input" id="textCmdInput" type="text" placeholder="Chat, 'Run command ...', or 'Use AI to ...'" onkeydown="if(event.key==='Enter') submitTypedCommand()" />
         <button class="mini-btn" onclick="submitTypedCommand()">SEND</button>
       </div>
     </div>
@@ -510,7 +698,10 @@
   <aside class="panel">
     <div class="panel-header">
       <span>SETTINGS</span>
-      <span id="settingsBadge">LOCAL AI</span>
+      <div class="header-actions">
+        <span id="settingsBadge">LOCAL AI</span>
+        <button class="clear-btn" onclick="logoutUser()">LOG OUT</button>
+      </div>
     </div>
     <div class="panel-body">
       <div class="setting-item">
@@ -583,6 +774,10 @@
 
 <script>
   const state = {
+    authMode: 'login',
+    currentUser: localStorage.getItem('darvis_active_user') || '',
+    sessions: [],
+    activeSessionId: null,
     mode: 'IDLE',
     persona: 'jarvis',
     isListening: false,
@@ -590,15 +785,26 @@
     wakeTaps: 0,
     timerInterval: null,
     timerEnd: null,
-    userName: localStorage.getItem('darvis_user_name') || '',
-    adminUnlocked: localStorage.getItem('darvis_admin_unlocked') === '1',
+    userName: '',
+    adminUnlocked: false,
     coreSpinBoost: 1,
     stealthHud: false,
     suppressNextLoop: false,
-    lastReply: ''
+    lastReply: '',
+    lastTopic: ''
   };
 
+  const authScreen = document.getElementById('authScreen');
+  const tabLogin = document.getElementById('tabLogin');
+  const tabSignup = document.getElementById('tabSignup');
+  const authUser = document.getElementById('authUser');
+  const authPass = document.getElementById('authPass');
+  const authSubmitBtn = document.getElementById('authSubmitBtn');
+  const authError = document.getElementById('authError');
+
   const chatLog = document.getElementById('chatLog');
+  const sessionsDrawer = document.getElementById('sessionsDrawer');
+  const sessionsList = document.getElementById('sessionsList');
   const coreStateEl = document.getElementById('coreState');
   const liveTranscript = document.getElementById('liveTranscript');
   const talkBtn = document.getElementById('talkBtn');
@@ -621,35 +827,194 @@
   const adminCmdList = document.getElementById('adminCmdList');
   const settingsBadge = document.getElementById('settingsBadge');
 
-  function pick(arr) {
-    let choice = arr[Math.floor(Math.random() * arr.length)];
-    if (arr.length > 1 && choice === state.lastReply) {
-      choice = arr[(arr.indexOf(choice) + 1) % arr.length];
+  /* AUTH & LOCAL ACCOUNTS */
+  function loadAccounts() {
+    try { return JSON.parse(localStorage.getItem('darvis_accounts') || '{}'); } catch (_) { return {}; }
+  }
+  function saveAccounts(acc) {
+    localStorage.setItem('darvis_accounts', JSON.stringify(acc));
+  }
+  async function hashPassword(salt, password) {
+    const data = new TextEncoder().encode(`${salt}:${password}`);
+    const digest = await crypto.subtle.digest('SHA-256', data);
+    return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function switchAuthMode(mode) {
+    state.authMode = mode;
+    tabLogin.classList.toggle('active', mode === 'login');
+    tabSignup.classList.toggle('active', mode === 'signup');
+    authSubmitBtn.textContent = mode === 'login' ? 'ENGAGE DARVIS' : 'CREATE ACCOUNT';
+    authPass.autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+    authError.textContent = '';
+  }
+
+  async function submitAuth(e) {
+    e.preventDefault();
+    const user = authUser.value.trim().toLowerCase();
+    const pass = authPass.value;
+    if (user.length < 2) { authError.textContent = 'Username must be at least 2 characters.'; return; }
+    if (pass.length < 4) { authError.textContent = 'Password must be at least 4 characters.'; return; }
+
+    const accounts = loadAccounts();
+    if (state.authMode === 'signup') {
+      if (accounts[user]) { authError.textContent = 'Username already exists. Switch to LOG IN.'; return; }
+      const salt = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+      const hash = await hashPassword(salt, pass);
+      accounts[user] = { salt, hash, createdAt: Date.now() };
+      saveAccounts(accounts);
+      enterUserSession(user, true);
+    } else {
+      const rec = accounts[user];
+      if (!rec) { authError.textContent = 'Account not found. Switch to SIGN UP.'; return; }
+      const hash = await hashPassword(rec.salt, pass);
+      if (hash !== rec.hash) { authError.textContent = 'Incorrect password.'; return; }
+      enterUserSession(user, false);
     }
-    state.lastReply = choice;
-    return choice;
   }
 
-  function address() {
-    if (state.userName) return state.userName;
-    return state.persona === 'jarvis' ? 'sir' : 'boss';
+  function enterUserSession(user, isNew) {
+    state.currentUser = user;
+    localStorage.setItem('darvis_active_user', user);
+    authError.textContent = '';
+    authPass.value = '';
+    authScreen.classList.add('hidden');
+
+    state.userName = localStorage.getItem(`darvis_name_${user}`) || user.charAt(0).toUpperCase() + user.slice(1);
+    setUserName.value = state.userName;
+    state.adminUnlocked = localStorage.getItem(`darvis_admin_${user}`) === '1';
+    syncAdminUi();
+
+    loadUserSessions();
+    if (!state.sessions.length) {
+      newChatSession(isNew
+        ? `Welcome aboard, ${state.userName}. Account saved locally. Say "Use AI to tell me what is Roblox?" for Wikipedia.`
+        : `Welcome back, ${state.userName}. All systems online.`);
+    } else {
+      openSession(state.sessions[0].id);
+    }
   }
 
+  function logoutUser() {
+    stopListening();
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    state.currentUser = '';
+    localStorage.removeItem('darvis_active_user');
+    toggleSessionsDrawer(false);
+    authScreen.classList.remove('hidden');
+  }
+
+  setUserName.addEventListener('input', () => {
+    state.userName = setUserName.value.trim();
+    if (state.currentUser) localStorage.setItem(`darvis_name_${state.currentUser}`, state.userName);
+  });
+
+  /* SAVED CHAT SESSIONS (••• DRAWER) */
+  function sessionsKey() { return `darvis_sessions_${state.currentUser || 'guest'}`; }
+  function loadUserSessions() {
+    try { state.sessions = JSON.parse(localStorage.getItem(sessionsKey()) || '[]'); } catch (_) { state.sessions = []; }
+  }
+  function saveUserSessions() {
+    localStorage.setItem(sessionsKey(), JSON.stringify(state.sessions));
+  }
+
+  function newChatSession(welcomeText) {
+    const id = 's_' + Date.now();
+    const session = {
+      id,
+      title: 'New Conversation',
+      updatedAt: Date.now(),
+      messages: [
+        { role: 'ai', text: welcomeText || `New topic started, ${address()}. What's on your mind?` }
+      ]
+    };
+    state.sessions.unshift(session);
+    saveUserSessions();
+    openSession(id);
+    toggleSessionsDrawer(false);
+  }
+
+  function openSession(id) {
+    const found = state.sessions.find(s => s.id === id);
+    if (!found) return;
+    state.activeSessionId = found.id;
+    chatLog.innerHTML = '';
+    found.messages.forEach(m => renderMsgDom(m.role, m.text));
+    chatLog.scrollTop = chatLog.scrollHeight;
+    renderSessionsDrawer();
+  }
+
+  function toggleSessionsDrawer(force) {
+    const open = typeof force === 'boolean' ? force : !sessionsDrawer.classList.contains('open');
+    sessionsDrawer.classList.toggle('open', open);
+    if (open) renderSessionsDrawer();
+  }
+
+  function renderSessionsDrawer() {
+    sessionsList.innerHTML = '';
+    state.sessions.forEach(s => {
+      const btn = document.createElement('button');
+      btn.className = `session-item ${s.id === state.activeSessionId ? 'active' : ''}`;
+      const when = new Date(s.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      btn.innerHTML = `<div class="session-title">${escapeHtml(s.title)}</div><div class="session-meta">${s.messages.length} msgs • ${when}</div>`;
+      btn.onclick = () => { openSession(s.id); toggleSessionsDrawer(false); };
+      sessionsList.appendChild(btn);
+    });
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+
+  function renderMsgDom(role, text) {
+    const div = document.createElement('div');
+    div.className = `msg ${role}`;
+    const meta = document.createElement('div');
+    meta.className = 'msg-meta';
+    meta.textContent = role === 'user' ? 'YOU' : 'DARVIS';
+    const body = document.createElement('div');
+    body.textContent = text;
+    div.appendChild(meta); div.appendChild(body);
+    chatLog.appendChild(div);
+  }
+
+  function addLog(role, text) {
+    renderMsgDom(role, text);
+    chatLog.scrollTop = chatLog.scrollHeight;
+
+    let session = state.sessions.find(s => s.id === state.activeSessionId);
+    if (!session) {
+      session = { id: 's_' + Date.now(), title: 'New Conversation', updatedAt: Date.now(), messages: [] };
+      state.sessions.unshift(session);
+      state.activeSessionId = session.id;
+    }
+    session.messages.push({ role, text });
+    session.updatedAt = Date.now();
+    if (role === 'user' && session.title === 'New Conversation') {
+      session.title = text.slice(0, 34);
+    }
+    saveUserSessions();
+  }
+
+  function clearLog() {
+    const session = state.sessions.find(s => s.id === state.activeSessionId);
+    if (session) {
+      session.messages = [{ role: 'ai', text: `Chat log cleared. Standing by, ${address()}.` }];
+      session.updatedAt = Date.now();
+      saveUserSessions();
+      openSession(session.id);
+    }
+  }
+
+  /* ADMIN PANEL & 25 COMMANDS */
   function syncAdminUi() {
     adminPanel.classList.toggle('unlocked', state.adminUnlocked);
     settingsBadge.textContent = state.adminUnlocked ? 'ADMIN ROOT' : 'LOCAL AI';
   }
 
-  if (state.userName) setUserName.value = state.userName;
-  setUserName.addEventListener('input', () => {
-    state.userName = setUserName.value.trim();
-    localStorage.setItem('darvis_user_name', state.userName);
-  });
-  syncAdminUi();
-
   function setAdminUnlocked(unlocked, reason = '') {
     state.adminUnlocked = unlocked;
-    localStorage.setItem('darvis_admin_unlocked', unlocked ? '1' : '0');
+    if (state.currentUser) localStorage.setItem(`darvis_admin_${state.currentUser}`, unlocked ? '1' : '0');
     syncAdminUi();
     if (unlocked) {
       playChime(920, 0.12);
@@ -682,10 +1047,9 @@
     respond(`System restored, ${address()}. Darvis is back online.`);
   }
 
-  /* 25 Custom Admin Commands (including /shut-down) */
   const ADMIN_COMMANDS = [
     { cmd: '/shut-down', label: '/shut-down', run: () => { setTimeout(() => enterSleepMode(), 650); return 'Powering down into sleep mode. Tap the grey core 5 times to wake me.'; } },
-    { cmd: '/diagnostics', label: '/diagnostics', run: () => `Core temp nominal, voice bus green, local memory ${state.userName ? 'bound to ' + state.userName : 'unbound'}.` },
+    { cmd: '/diagnostics', label: '/diagnostics', run: () => `Core temp nominal, voice bus green, profile: ${state.currentUser || 'guest'}.` },
     { cmd: '/overclock', label: '/overclock', run: () => { state.coreSpinBoost = 2.6; setPulse.value = 1.8; return 'Reactor rotation overclocked to 2.6x.'; } },
     { cmd: '/safe-mode', label: '/safe-mode', run: () => { state.coreSpinBoost = 1; setPulse.value = 0.7; setAutoLoop.checked = false; return 'Safe mode engaged: spin normalized, auto-loop off.'; } },
     { cmd: '/stealth-hud', label: '/stealth-hud', run: () => { state.stealthHud = !state.stealthHud; document.body.classList.toggle('stealth-hud', state.stealthHud); return `Stealth HUD ${state.stealthHud ? 'enabled' : 'disabled'}.`; } },
@@ -701,10 +1065,10 @@
     { cmd: '/alarm-test', label: '/alarm-test', run: () => { playAlarm(); return 'Timer alarm sequence triggered.'; } },
     { cmd: '/timer-10s', label: '/timer-10s', run: () => { startTimer(10, '10 second admin check'); return '10-second admin timer started.'; } },
     { cmd: '/timer-cancel', label: '/timer-cancel', run: () => { cancelTimer(true); return 'All active timers cleared.'; } },
-    { cmd: '/memory-dump', label: '/memory-dump', run: () => `Stored creator name: "${state.userName || 'none'}". Admin flag: ${state.adminUnlocked ? 'unlocked' : 'locked'}.` },
-    { cmd: '/memory-wipe', label: '/memory-wipe', run: () => { state.userName = ''; setUserName.value = ''; localStorage.removeItem('darvis_user_name'); return 'Stored creator name wiped from localStorage.'; } },
-    { cmd: '/log-export', label: '/log-export', run: () => { const lines = [...chatLog.querySelectorAll('.msg')].map(m => m.innerText.replace(/\n+/g, ' ')); console.log('DARVIS LOG:', lines); return `Exported ${lines.length} chat entries to browser console.`; } },
-    { cmd: '/log-purge', label: '/log-purge', run: () => { chatLog.innerHTML = ''; return 'Chat log purged without greeting.'; } },
+    { cmd: '/memory-dump', label: '/memory-dump', run: () => `User: ${state.currentUser || 'guest'}, name: "${state.userName || 'none'}", chats: ${state.sessions.length}.` },
+    { cmd: '/memory-wipe', label: '/memory-wipe', run: () => { state.userName = ''; setUserName.value = ''; if (state.currentUser) localStorage.removeItem(`darvis_name_${state.currentUser}`); return 'Stored creator name wiped.'; } },
+    { cmd: '/log-export', label: '/log-export', run: () => { console.log('DARVIS SESSIONS:', state.sessions); return `Exported ${state.sessions.length} chat sessions to console.`; } },
+    { cmd: '/log-purge', label: '/log-purge', run: () => { state.sessions = []; saveUserSessions(); newChatSession('All chat sessions purged.'); return 'Sessions purged.'; } },
     { cmd: '/rng-100', label: '/rng-100', run: () => `Random roll: ${Math.floor(Math.random() * 100) + 1} out of 100.` },
     { cmd: '/coin-rig', label: '/coin-rig', run: () => `Admin coin toss: ${Math.random() < 0.5 ? 'Heads (Creator)' : 'Tails (Core)'}.` },
     { cmd: '/uptime', label: '/uptime', run: () => `Session active for ${Math.round(performance.now() / 1000)} seconds.` },
@@ -728,25 +1092,32 @@
     const clean = rawInput.trim().toLowerCase().replace(/[?.!,]+/g, '');
     const slug = '/' + clean.replace(/^\/+/, '').replace(/\s+/g, '-');
     return ADMIN_COMMANDS.find(c =>
-      c.cmd === clean ||
-      c.cmd === slug ||
-      c.cmd.slice(1).replace(/-/g, ' ') === clean
+      c.cmd === clean || c.cmd === slug || c.cmd.slice(1).replace(/-/g, ' ') === clean
     ) || null;
   }
 
   function executeAdminCommand(rawCmd) {
     const found = findAdminCommand(rawCmd);
-    if (!found) {
-      return respond(`Unknown admin command "${rawCmd.trim()}". Say "Run command" followed by a valid name.`);
-    }
-    const output = found.run();
-    respond(`[ADMIN ${found.cmd}] ${output}`);
+    if (!found) return respond(`Unknown admin command "${rawCmd.trim()}".`);
+    respond(`[ADMIN ${found.cmd}] ${found.run()}`);
   }
 
   function runAdminInput() {
     if (!adminCmdInput.value.trim()) return;
     executeAdminCommand(adminCmdInput.value);
     adminCmdInput.value = '';
+  }
+
+  function pick(arr) {
+    let choice = arr[Math.floor(Math.random() * arr.length)];
+    if (arr.length > 1 && choice === state.lastReply) choice = arr[(arr.indexOf(choice) + 1) % arr.length];
+    state.lastReply = choice;
+    return choice;
+  }
+
+  function address() {
+    if (state.userName) return state.userName;
+    return state.persona === 'jarvis' ? 'sir' : 'boss';
   }
 
   function updateRatePitchLabel() {
@@ -757,11 +1128,8 @@
     state.persona = p;
     btnJarvis.classList.toggle('active', p === 'jarvis');
     btnFriday.classList.toggle('active', p === 'friday');
-    if (p === 'jarvis') {
-      setRate.value = 1.02; setPitch.value = 0.94;
-    } else {
-      setRate.value = 1.05; setPitch.value = 1.04;
-    }
+    if (p === 'jarvis') { setRate.value = 1.02; setPitch.value = 0.94; }
+    else { setRate.value = 1.05; setPitch.value = 1.04; }
     updateRatePitchLabel();
     populateVoices();
   }
@@ -773,7 +1141,6 @@
     const matchers = state.persona === 'jarvis'
       ? [/daniel/i, /arthur/i, /oliver/i, /george/i, /ryan/i, /en-gb/i]
       : [/moira/i, /emily/i, /siobhan/i, /en-ie/i, /serena/i, /kate/i, /en-gb/i];
-
     let bestIndex = 0, bestScore = -1;
     voices.forEach((v, idx) => {
       const opt = document.createElement('option');
@@ -789,10 +1156,7 @@
     });
     if (voices.length && setVoice.options[bestIndex]) setVoice.selectedIndex = bestIndex;
   }
-  if ('speechSynthesis' in window) {
-    populateVoices();
-    speechSynthesis.onvoiceschanged = populateVoices;
-  }
+  if ('speechSynthesis' in window) { populateVoices(); speechSynthesis.onvoiceschanged = populateVoices; }
 
   let audioCtx = null;
   function playChime(freq = 640, duration = 0.08) {
@@ -824,25 +1188,7 @@
       m === 'LISTENING' ? 'LISTENING... SPEAK NOW' :
       m === 'THINKING' ? 'THINKING...' :
       m === 'SPEAKING' ? 'DARVIS IS SPEAKING...' :
-      'LOCAL BRAIN • VOICE ADMIN • ON-DEMAND WIKI';
-  }
-
-  function addLog(role, text) {
-    const div = document.createElement('div');
-    div.className = `msg ${role}`;
-    const meta = document.createElement('div');
-    meta.className = 'msg-meta';
-    meta.textContent = role === 'user' ? 'YOU' : 'DARVIS';
-    const body = document.createElement('div');
-    body.textContent = text;
-    div.appendChild(meta); div.appendChild(body);
-    chatLog.appendChild(div);
-    chatLog.scrollTop = chatLog.scrollHeight;
-  }
-
-  function clearLog() {
-    chatLog.innerHTML = '';
-    addLog('ai', `Chat log cleared. Standing by, ${address()}.`);
+      'LOCAL BRAIN • ON-DEMAND WIKI';
   }
 
   function parseDurationToSeconds(text) {
@@ -923,68 +1269,51 @@
       .replace(/[?.!]+$/g, '')
       .trim();
     if (!cleaned) return null;
-
     try {
-      const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleaned)}&format=json&origin=*&srlimit=1`;
-      const sRes = await fetch(searchUrl);
+      const sRes = await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleaned)}&format=json&origin=*&srlimit=1`);
       const sData = await sRes.json();
       const title = sData?.query?.search?.[0]?.title;
       if (!title) return null;
-
-      const sumUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
-      const sumRes = await fetch(sumUrl);
+      const sumRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
       const sumData = await sumRes.json();
       if (!sumData?.extract) return null;
-
       const sentences = sumData.extract.match(/[^.!?]+[.!?]+/g) || [sumData.extract];
       return sentences.slice(0, 2).join(' ').trim();
-    } catch (_) {
-      return null;
-    }
+    } catch (_) { return null; }
   }
 
+  /* SMARTER-BUT-NOT-WIKIPEDIA CONVERSATIONAL BRAIN */
   async function localBrain(raw) {
     const clean = raw.replace(/^(hey |hi |ok |okay )?(darvis|jarvis)[, ]*/i, '').trim();
     const q = clean.toLowerCase().replace(/[?.!,]+/g, '').trim();
     const name = address();
 
-    // Secret Admin Panel triggers
-    if (/^(i hate you|hate you)$/.test(q)) {
-      return setAdminUnlocked(false, `Message received. Admin Panel removed, ${name}.`);
-    }
-    if (/^(i made you|i love you|love you)$/.test(q)) {
-      return setAdminUnlocked(true, `Creator access confirmed, ${name}. Admin Panel is now unlocked below Your Name.`);
-    }
+    // Admin unlock / lock
+    if (/^(i hate you|hate you)$/.test(q)) return setAdminUnlocked(false, `Message received. Admin Panel removed, ${name}.`);
+    if (/^(i made you|i love you|love you)$/.test(q)) return setAdminUnlocked(true, `Creator access confirmed, ${name}. Admin Panel unlocked below Your Name.`);
 
-    // Voice admin command trigger: "Run command <command>"
+    // Voice admin command
     const runCmdMatch = clean.match(/^run command\s+(.+)/i);
     if (runCmdMatch) {
       const found = findAdminCommand(runCmdMatch[1]);
-      if (!found) {
-        return `Unknown command "${runCmdMatch[1].trim()}". Try shut down, diagnostics, overclock, or safe mode.`;
-      }
+      if (!found) return `Unknown command "${runCmdMatch[1].trim()}".`;
       return `[ADMIN ${found.cmd}] ${found.run()}`;
     }
 
-    // Direct slash command if admin is unlocked
     if (state.adminUnlocked && q.startsWith('/')) {
       const found = findAdminCommand(q);
       if (found) return `[ADMIN ${found.cmd}] ${found.run()}`;
     }
 
-    // Explicit Wikipedia trigger
+    // Explicit Wikipedia trigger ONLY
     const wikiTrigger = clean.match(/^use ai (?:to )?(.+)/i);
     if (wikiTrigger) {
       const summary = await fetchWikipediaSummary(wikiTrigger[1]);
-      if (summary) return summary;
-      return `I checked Wikipedia for that, ${name}, but couldn't find a clean summary.`;
+      return summary || `Checked Wikipedia for that, ${name}, didn't get a clean summary.`;
     }
 
     // Timers & Shortcuts
-    if (q.includes('cancel timer') || q.includes('stop timer') || q.includes('clear timer')) {
-      cancelTimer(true);
-      return `Timer cancelled, ${name}.`;
-    }
+    if (q.includes('cancel timer') || q.includes('stop timer')) { cancelTimer(true); return `Timer cancelled, ${name}.`; }
     const timerMatch = clean.match(/set (?:a )?timer for (.+)/i);
     if (timerMatch) {
       const phrase = timerMatch[1].replace(/[.!?]+$/, '').trim();
@@ -998,51 +1327,89 @@
     }
 
     // Persona switching
-    if (q.includes('switch to friday') || q.includes('friday mode')) { setPersona('friday'); return `Friday voice profile engaged, ${name}.`; }
-    if (q.includes('switch to jarvis') || q.includes('jarvis mode')) { setPersona('jarvis'); return `Jarvis voice profile engaged, ${name}.`; }
+    if (q.includes('switch to friday') || q.includes('friday mode')) { setPersona('friday'); return `Friday voice online, ${name}.`; }
+    if (q.includes('switch to jarvis') || q.includes('jarvis mode')) { setPersona('jarvis'); return `Jarvis voice online, ${name}.`; }
 
     // Name memory
     const nameMatch = clean.match(/(?:my name is|call me|i am)\s+([a-z]+)/i);
-    if (nameMatch && !['tired','bored','happy','sad','good','great','hungry','ready'].includes(nameMatch[1].toLowerCase())) {
+    if (nameMatch && !['tired','bored','happy','sad','good','great','hungry','ready','fine'].includes(nameMatch[1].toLowerCase())) {
       state.userName = nameMatch[1].charAt(0).toUpperCase() + nameMatch[1].slice(1);
       setUserName.value = state.userName;
-      localStorage.setItem('darvis_user_name', state.userName);
-      return `Got it, ${state.userName}. I'll remember that.`;
+      if (state.currentUser) localStorage.setItem(`darvis_name_${state.currentUser}`, state.userName);
+      return `Got it, ${state.userName}. Saved to your profile.`;
     }
     if (q.includes('what is my name') || q.includes('who am i')) {
-      return state.userName ? `You told me to call you ${state.userName}.` : `You haven't set your name yet.`;
+      return state.userName ? `You're ${state.userName}, logged in as ${state.currentUser}.` : `You haven't told me your name yet.`;
     }
 
-    // Greetings & banter
-    if (/^(hello|hi|hey|yo|sup|hiya|good morning|good afternoon|good evening)$/.test(q)) {
-      return pick(state.persona === 'jarvis'
-        ? [`At your service, ${name}. How may I assist you?`, `Good to hear from you, ${name}.`]
-        : [`Hey ${name}! Systems are green.`, `Right here, ${name}.`]);
+    // General conversational smarts (a bit rougher/funnier than an encyclopedia)
+    if (/^(hi|hey|hello|yo|sup|hiya|morning|afternoon|evening)$/.test(q)) {
+      return pick([
+        `Yo ${name}, what's good?`,
+        `Hey ${name}. Core's humming, what are we doing?`,
+        `At your service, ${name}.`
+      ]);
+    }
+    if (q.includes('are you a robot') || q.includes('are you ai') || q.includes('are you real')) {
+      return pick([
+        `Mostly JavaScript, a little attitude, and zero feelings—so basically a robot, ${name}.`,
+        `I'm local code pretending to have a British butler's manners.`
+      ]);
     }
     if (q.includes('how are you') || q.includes('whats up') || q.includes("what's up")) {
-      return pick([`All diagnostics green, ${name}.`, `Running smoothly, ${name}.`]);
+      return pick([
+        `Running on vibes and local memory, ${name}. You good?`,
+        `All green here, ${name}. No servers to crash on me today.`
+      ]);
     }
-    if (q.includes('thank')) return state.persona === 'jarvis' ? `Always a pleasure, ${name}.` : `Anytime, ${name}.`;
-    if (q.includes('bye') || q.includes('goodbye') || q.includes('good night')) return `Standing by, ${name}.`;
+    if (q.includes('do you sleep') || q.includes('are you tired')) {
+      return `Only when you hit me with "Run command shut down". Otherwise I'm wide awake.`;
+    }
+    if (q.includes('favorite color') || q.includes('fav colour')) {
+      return `Reactor red with a hint of HUD blue. Classic.`;
+    }
+    if (q.includes('thank')) return state.persona === 'jarvis' ? `Always a pleasure, ${name}.` : `No sweat, ${name}.`;
+    if (q.includes('bye') || q.includes('goodbye') || q.includes('good night')) return `Catch you later, ${name}.`;
 
     // Math, coin, dice, time, date, jokes
-    if (/\b(time|clock)\b/.test(q)) return `It is ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}, ${name}.`;
+    if (/\b(time|clock)\b/.test(q)) return `It's ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}, ${name}.`;
     if (/\b(date|today|day is it)\b/.test(q)) return `Today is ${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.`;
-    if (q.includes('flip a coin') || q.includes('heads or tails')) return `Landed on ${Math.random() < 0.5 ? 'Heads' : 'Tails'}.`;
-    if (q.includes('roll a dice') || q.includes('roll a die') || q.includes('roll dice')) return `You rolled a ${Math.floor(Math.random() * 6) + 1}.`;
+    if (q.includes('flip a coin') || q.includes('heads or tails')) return `Heads—wait, no, ${Math.random() < 0.5 ? 'Heads' : 'Tails'}. Final answer.`;
+    if (q.includes('roll a dice') || q.includes('roll a die') || q.includes('roll dice')) return `Rolled a ${Math.floor(Math.random() * 6) + 1}.`;
     const math = tryMath(clean);
     if (math) return math;
-    if (q.includes('joke')) return pick([`Why do programmers prefer dark mode? Because light attracts bugs.`, `Why did the programmer quit their job? Because they didn't get arrays.`]);
+    if (q.includes('joke')) return pick([
+      `Why do programmers prefer dark mode? Light attracts bugs.`,
+      `I asked my cache for a joke, and it just gave me a stale one.`
+    ]);
     if (q.includes('clear log') || q.includes('clear chat')) { clearLog(); return `Log cleared.`; }
 
+    // Topic-aware banter
+    if (q.includes('why')) {
+      state.lastTopic = q;
+      return `Honestly? Probably a mix of bad timing and physics, ${name}. Want me to check Wikipedia with "Use AI to..."?`;
+    }
+    if (clean.endsWith('?') || /^(can|do|did|will|would|should|is|are|what|who|where|when)\b/i.test(clean)) {
+      state.lastTopic = q;
+      return pick([
+        `I've got a guess, not a source, ${name}. Say "Use AI to tell me..." if you want the Wikipedia version.`,
+        `Not 100% sure off the top of my head, ${name}—ask me with "Use AI to..." if you want me to look it up.`
+      ]);
+    }
+    if (q.includes('same') || q.includes('elaborate') || q.includes('more')) {
+      return state.lastTopic
+        ? `Going back to "${state.lastTopic}"—I still don't have a PhD on it, ${name}, just here to bounce ideas.`
+        : `Tell me what topic we're on, ${name}.`;
+    }
+
     return pick([
-      `Got you, ${name}. Say "Run command diagnostics" or "Run command shut down" anytime.`,
-      `I'm listening, ${name}.`,
-      `Noted, ${name}.`
+      `Fair enough, ${name}.`,
+      `I hear you, ${name}. What's next?`,
+      `Makes sense—mostly, ${name}.`
     ]);
   }
 
-  /* Speech Recognition */
+  /* SPEECH RECOGNITION & SYNTHESIS */
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   let recognition = null;
 
@@ -1052,12 +1419,7 @@
     rec.lang = state.persona === 'friday' ? 'en-IE' : (navigator.language || 'en-GB');
     rec.interimResults = true;
     rec.continuous = false;
-    rec.onstart = () => {
-      state.isListening = true;
-      setMode('LISTENING');
-      liveTranscript.textContent = 'Listening...';
-      playChime(780, 0.08);
-    };
+    rec.onstart = () => { state.isListening = true; setMode('LISTENING'); liveTranscript.textContent = 'Listening...'; playChime(780, 0.08); };
     rec.onresult = (event) => {
       let interim = '', finalText = '';
       for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -1065,77 +1427,45 @@
         if (event.results[i].isFinal) finalText += t; else interim += t;
       }
       liveTranscript.textContent = finalText || interim || 'Listening...';
-      if (finalText.trim()) {
-        stopListening();
-        handleUserSpeech(finalText.trim());
-      }
+      if (finalText.trim()) { stopListening(); handleUserSpeech(finalText.trim()); }
     };
     rec.onerror = (e) => {
-      state.isListening = false;
-      recognition = null;
-      setMode('IDLE');
-      liveTranscript.textContent = e && e.error === 'not-allowed'
-        ? 'Mic blocked. Allow mic permission or type below.'
-        : 'Tap the red core to try again.';
+      state.isListening = false; recognition = null; setMode('IDLE');
+      liveTranscript.textContent = e && e.error === 'not-allowed' ? 'Mic blocked. Type below.' : 'Tap the red core to try again.';
     };
-    rec.onend = () => {
-      state.isListening = false;
-      recognition = null;
-      if (state.mode === 'LISTENING') setMode('IDLE');
-    };
+    rec.onend = () => { state.isListening = false; recognition = null; if (state.mode === 'LISTENING') setMode('IDLE'); };
     return rec;
   }
 
   function startListening() {
-    if (state.isSleeping) return;
-    if (!SpeechRecognition) {
-      liveTranscript.textContent = 'Speech recognition unavailable here. Use the text box below.';
-      return;
-    }
+    if (state.isSleeping || !state.currentUser) return;
+    if (!SpeechRecognition) { liveTranscript.textContent = 'Speech API unavailable. Use the text box below.'; return; }
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     stopListening();
-    try {
-      recognition = createRecognition();
-      recognition.start();
-    } catch (_) {
-      state.isListening = false;
-      recognition = null;
-      setMode('IDLE');
-      liveTranscript.textContent = 'Could not start mic. Type below or retry.';
-    }
+    try { recognition = createRecognition(); recognition.start(); } catch (_) { state.isListening = false; recognition = null; setMode('IDLE'); }
   }
 
   function stopListening() {
-    if (recognition) {
-      try { recognition.stop(); } catch (_) {}
-      recognition = null;
-    }
+    if (recognition) { try { recognition.stop(); } catch (_) {} recognition = null; }
     state.isListening = false;
   }
 
   function toggleListening() {
-    // 5-tap wake handler when Darvis is powered down
     if (state.isSleeping) {
       state.wakeTaps += 1;
       playChime(320 + state.wakeTaps * 60, 0.06);
-      if (state.wakeTaps >= 5) {
-        wakeFromSleep();
-      } else {
-        liveTranscript.textContent = `Darvis is sleeping. Tap ${5 - state.wakeTaps} more time${5 - state.wakeTaps === 1 ? '' : 's'} to wake (${state.wakeTaps}/5).`;
-      }
+      if (state.wakeTaps >= 5) wakeFromSleep();
+      else liveTranscript.textContent = `Darvis is sleeping. Tap ${5 - state.wakeTaps} more time${5 - state.wakeTaps === 1 ? '' : 's'} to wake (${state.wakeTaps}/5).`;
       return;
     }
-
     if ('speechSynthesis' in window) {
-      const unlock = new SpeechSynthesisUtterance('');
-      unlock.volume = 0;
+      const unlock = new SpeechSynthesisUtterance(''); unlock.volume = 0;
       try { speechSynthesis.speak(unlock); } catch (_) {}
     }
     if (state.isListening || state.mode === 'SPEAKING') {
       state.suppressNextLoop = true;
       if ('speechSynthesis' in window) speechSynthesis.cancel();
-      stopListening();
-      setMode('IDLE');
+      stopListening(); setMode('IDLE');
       liveTranscript.textContent = 'Tap the red core to speak.';
     } else {
       state.suppressNextLoop = false;
@@ -1170,11 +1500,7 @@
 
   function speak(text) {
     if (state.isSleeping) return;
-    if (!('speechSynthesis' in window)) {
-      setMode('IDLE');
-      state.suppressNextLoop = false;
-      return;
-    }
+    if (!('speechSynthesis' in window)) { setMode('IDLE'); state.suppressNextLoop = false; return; }
     speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.rate = parseFloat(setRate.value) || 1.02;
@@ -1189,14 +1515,11 @@
       state.suppressNextLoop = false;
       if (shouldLoop) setTimeout(() => { if (state.mode === 'IDLE' && !state.isSleeping) startListening(); }, 450);
     };
-    utter.onerror = () => {
-      setMode('IDLE');
-      state.suppressNextLoop = false;
-    };
+    utter.onerror = () => { setMode('IDLE'); state.suppressNextLoop = false; };
     speechSynthesis.speak(utter);
   }
 
-  /* Red / Grey Core Canvas */
+  /* CORE CANVAS */
   const canvas = document.getElementById('coreCanvas');
   const ctx = canvas.getContext('2d');
   let angle = 0;
@@ -1219,54 +1542,42 @@
     const pulseMult = parseFloat(setPulse.value) || 1.0;
 
     ctx.clearRect(0, 0, w, h);
-
     const isSleep = state.isSleeping;
-    const speed = isSleep
-      ? 0
-      : (state.mode === 'LISTENING' ? 0.045 : state.mode === 'THINKING' ? 0.075 : state.mode === 'SPEAKING' ? 0.038 : 0.012) * state.coreSpinBoost;
-    const pulse = isSleep
-      ? 0
-      : (state.mode === 'SPEAKING' ? Math.sin(angle * 9) * 14 : state.mode === 'LISTENING' ? Math.sin(angle * 6) * 9 : Math.sin(angle * 2) * 3) * pulseMult;
+    const speed = isSleep ? 0 : (state.mode === 'LISTENING' ? 0.045 : state.mode === 'THINKING' ? 0.075 : state.mode === 'SPEAKING' ? 0.038 : 0.012) * state.coreSpinBoost;
+    const pulse = isSleep ? 0 : (state.mode === 'SPEAKING' ? Math.sin(angle * 9) * 14 : state.mode === 'LISTENING' ? Math.sin(angle * 6) * 9 : Math.sin(angle * 2) * 3) * pulseMult;
     angle += speed;
 
     const ringOuter = isSleep ? '#6b7280' : '#ff2233';
     const ringMid = isSleep ? '#808892' : '#ff3344';
     const ringInner = isSleep ? '#959ca5' : '#ff6673';
 
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(angle);
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle);
     ctx.strokeStyle = ringOuter; ctx.globalAlpha = isSleep ? 0.35 : 0.55; ctx.lineWidth = 2.5; ctx.setLineDash([22, 12, 6, 12]);
-    ctx.beginPath(); ctx.arc(0, 0, baseR + 28 + pulse * 0.6, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
+    ctx.beginPath(); ctx.arc(0, 0, baseR + 28 + pulse * 0.6, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
 
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(-angle * 1.5);
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(-angle * 1.5);
     ctx.strokeStyle = ringMid; ctx.globalAlpha = isSleep ? 0.5 : 0.9; ctx.lineWidth = 4;
-    for (let i = 0; i < 4; i++) {
-      const s = i * (Math.PI / 2) + 0.15;
-      ctx.beginPath(); ctx.arc(0, 0, baseR + 4 + pulse * 0.8, s, s + 1.05); ctx.stroke();
-    }
+    for (let i = 0; i < 4; i++) { const s = i * (Math.PI / 2) + 0.15; ctx.beginPath(); ctx.arc(0, 0, baseR + 4 + pulse * 0.8, s, s + 1.05); ctx.stroke(); }
     ctx.restore();
 
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(angle * 2.1);
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle * 2.1);
     ctx.strokeStyle = ringInner; ctx.globalAlpha = isSleep ? 0.35 : 0.7; ctx.lineWidth = 1.8; ctx.setLineDash([8, 8]);
-    ctx.beginPath(); ctx.arc(0, 0, baseR * 0.78 + pulse * 0.4, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
+    ctx.beginPath(); ctx.arc(0, 0, baseR * 0.78 + pulse * 0.4, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
 
     const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, baseR * 1.15 + pulse);
     grad.addColorStop(0, isSleep ? 'rgba(130, 140, 150, 0.22)' : 'rgba(255, 34, 51, 0.35)');
     grad.addColorStop(0.5, isSleep ? 'rgba(130, 140, 150, 0.08)' : 'rgba(255, 34, 51, 0.12)');
     grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.arc(cx, cy, baseR * 1.15 + pulse, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(cx, cy, baseR * 1.15 + pulse, 0, Math.PI * 2); ctx.fill();
 
     requestAnimationFrame(draw);
   }
   draw();
+
+  // Auto-enter if already logged in on this device
+  if (state.currentUser && loadAccounts()[state.currentUser]) {
+    enterUserSession(state.currentUser, false);
+  }
 </script>
 </body>
 </html></html>
