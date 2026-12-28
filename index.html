@@ -1,4 +1,4 @@
-<html<!DOCTYPE html>
+<html><!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
@@ -28,11 +28,26 @@
     font-family: var(--font-sans);
     overflow: hidden;
     -webkit-font-smoothing: antialiased;
+    transition: filter 0.35s ease, background 0.35s ease;
   }
 
   body.stealth-hud {
     --jarvis-blue: #70e8ff;
     --core-red: #ff4d5a;
+  }
+
+  /* GREY SLEEPING STATE (/shut-down) */
+  body.sleeping {
+    --jarvis-blue: #6e7782;
+    --jarvis-blue-dim: rgba(110, 119, 130, 0.14);
+    --jarvis-blue-border: rgba(110, 119, 130, 0.3);
+    --core-red: #78828d;
+    --core-red-glow: rgba(120, 130, 141, 0.3);
+    --text-light: #cfd5dc;
+    --text-muted: #7c8590;
+    --panel-bg: rgba(18, 21, 26, 0.85);
+    filter: grayscale(1);
+    background: #0b0d10;
   }
 
   body::before {
@@ -195,6 +210,8 @@
     margin-bottom: 12px;
   }
 
+  body.sleeping .core-state { color: #9aa3ad; }
+
   .timer-pill {
     display: none;
     pointer-events: auto;
@@ -235,6 +252,8 @@
     place-items: center;
     box-shadow: 0 0 30px rgba(255, 34, 51, 0.45), inset 0 0 18px rgba(255, 34, 51, 0.3);
     transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .talk-btn:hover { transform: scale(1.06); box-shadow: 0 0 42px rgba(255, 34, 51, 0.75); }
@@ -243,6 +262,10 @@
     color: #090102;
     transform: scale(1.1);
     box-shadow: 0 0 54px var(--core-red);
+  }
+  body.sleeping .talk-btn {
+    background: radial-gradient(circle, rgba(120, 130, 141, 0.25), rgba(18, 20, 24, 0.9));
+    box-shadow: 0 0 18px rgba(120, 130, 141, 0.25);
   }
 
   .live-transcript {
@@ -254,6 +277,7 @@
     color: #ffd6da;
     text-shadow: 0 0 12px rgba(255, 34, 51, 0.4);
   }
+  body.sleeping .live-transcript { color: #b5bcc4; text-shadow: none; }
 
   .talk-hint {
     margin-top: 10px;
@@ -454,7 +478,7 @@
     <div class="panel-body chat-log" id="chatLog">
       <div class="msg ai">
         <div class="msg-meta">DARVIS // LOCAL BRAIN</div>
-        Systems online, sir. Chat normally with my local brain, or say "Use AI to tell me what is Roblox?" for Wikipedia.
+        Systems online, sir. Say "Run command shut down" or "Run command diagnostics" to run admin commands by voice.
       </div>
     </div>
   </aside>
@@ -473,7 +497,7 @@
 
       <button class="talk-btn" id="talkBtn" onclick="toggleListening()" aria-label="Speak to Darvis">🎙</button>
       <div class="live-transcript" id="liveTranscript">Tap the red core to speak.</div>
-      <div class="talk-hint" id="talkHint">LOCAL BRAIN • ON-DEMAND WIKI</div>
+      <div class="talk-hint" id="talkHint">LOCAL BRAIN • VOICE ADMIN • ON-DEMAND WIKI</div>
 
       <div class="text-fallback">
         <input class="text-input" id="textCmdInput" type="text" placeholder="Type a command or 'I made you'..." onkeydown="if(event.key==='Enter') submitTypedCommand()" />
@@ -544,10 +568,10 @@
         <section class="admin-panel" id="adminPanel" aria-label="Admin Panel">
           <div class="admin-title">
             <span>ADMIN PANEL</span>
-            <span>24 CMDS</span>
+            <span>25 CMDS</span>
           </div>
           <div class="admin-row">
-            <input class="text-input" id="adminCmdInput" type="text" placeholder="e.g. /diagnostics or /overclock" onkeydown="if(event.key==='Enter') runAdminInput()" />
+            <input class="text-input" id="adminCmdInput" type="text" placeholder="e.g. /diagnostics or /shut-down" onkeydown="if(event.key==='Enter') runAdminInput()" />
             <button class="mini-btn" onclick="runAdminInput()">RUN</button>
           </div>
           <div class="admin-cmd-list" id="adminCmdList"></div>
@@ -562,6 +586,8 @@
     mode: 'IDLE',
     persona: 'jarvis',
     isListening: false,
+    isSleeping: false,
+    wakeTaps: 0,
     timerInterval: null,
     timerEnd: null,
     userName: localStorage.getItem('darvis_user_name') || '',
@@ -633,8 +659,32 @@
     return reason || `Understood. Admin Panel revoked and hidden, ${address()}.`;
   }
 
-  /* 24 Custom Admin Commands */
+  function enterSleepMode() {
+    state.isSleeping = true;
+    state.wakeTaps = 0;
+    state.suppressNextLoop = true;
+    stopListening();
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    document.body.classList.add('sleeping');
+    coreStateEl.textContent = 'SLEEPING';
+    liveTranscript.textContent = 'Darvis is sleeping. Tap core 5 times to wake (0/5).';
+    talkHint.textContent = 'POWERED DOWN • 5 TAPS TO WAKE';
+    playChime(240, 0.25);
+  }
+
+  function wakeFromSleep() {
+    state.isSleeping = false;
+    state.wakeTaps = 0;
+    document.body.classList.remove('sleeping');
+    setMode('IDLE');
+    playChime(720, 0.1);
+    setTimeout(() => playChime(960, 0.12), 110);
+    respond(`System restored, ${address()}. Darvis is back online.`);
+  }
+
+  /* 25 Custom Admin Commands (including /shut-down) */
   const ADMIN_COMMANDS = [
+    { cmd: '/shut-down', label: '/shut-down', run: () => { setTimeout(() => enterSleepMode(), 650); return 'Powering down into sleep mode. Tap the grey core 5 times to wake me.'; } },
     { cmd: '/diagnostics', label: '/diagnostics', run: () => `Core temp nominal, voice bus green, local memory ${state.userName ? 'bound to ' + state.userName : 'unbound'}.` },
     { cmd: '/overclock', label: '/overclock', run: () => { state.coreSpinBoost = 2.6; setPulse.value = 1.8; return 'Reactor rotation overclocked to 2.6x.'; } },
     { cmd: '/safe-mode', label: '/safe-mode', run: () => { state.coreSpinBoost = 1; setPulse.value = 0.7; setAutoLoop.checked = false; return 'Safe mode engaged: spin normalized, auto-loop off.'; } },
@@ -674,11 +724,20 @@
   }
   renderAdminCommands();
 
+  function findAdminCommand(rawInput) {
+    const clean = rawInput.trim().toLowerCase().replace(/[?.!,]+/g, '');
+    const slug = '/' + clean.replace(/^\/+/, '').replace(/\s+/g, '-');
+    return ADMIN_COMMANDS.find(c =>
+      c.cmd === clean ||
+      c.cmd === slug ||
+      c.cmd.slice(1).replace(/-/g, ' ') === clean
+    ) || null;
+  }
+
   function executeAdminCommand(rawCmd) {
-    const normalized = rawCmd.trim().toLowerCase();
-    const found = ADMIN_COMMANDS.find(c => c.cmd === normalized);
+    const found = findAdminCommand(rawCmd);
     if (!found) {
-      return respond(`Unknown admin command "${rawCmd.trim()}". Click any of the 24 buttons below.`);
+      return respond(`Unknown admin command "${rawCmd.trim()}". Say "Run command" followed by a valid name.`);
     }
     const output = found.run();
     respond(`[ADMIN ${found.cmd}] ${output}`);
@@ -757,6 +816,7 @@
   }
 
   function setMode(m) {
+    if (state.isSleeping) return;
     state.mode = m;
     coreStateEl.textContent = m === 'IDLE' ? 'STANDBY' : m;
     talkBtn.classList.toggle('listening', m === 'LISTENING');
@@ -764,7 +824,7 @@
       m === 'LISTENING' ? 'LISTENING... SPEAK NOW' :
       m === 'THINKING' ? 'THINKING...' :
       m === 'SPEAKING' ? 'DARVIS IS SPEAKING...' :
-      'LOCAL BRAIN • ON-DEMAND WIKI';
+      'LOCAL BRAIN • VOICE ADMIN • ON-DEMAND WIKI';
   }
 
   function addLog(role, text) {
@@ -884,7 +944,7 @@
   }
 
   async function localBrain(raw) {
-    const clean = raw.replace(/^(hey |hi |ok |okay )?darvis[, ]*/i, '').trim();
+    const clean = raw.replace(/^(hey |hi |ok |okay )?(darvis|jarvis)[, ]*/i, '').trim();
     const q = clean.toLowerCase().replace(/[?.!,]+/g, '').trim();
     const name = address();
 
@@ -896,18 +956,28 @@
       return setAdminUnlocked(true, `Creator access confirmed, ${name}. Admin Panel is now unlocked below Your Name.`);
     }
 
+    // Voice admin command trigger: "Run command <command>"
+    const runCmdMatch = clean.match(/^run command\s+(.+)/i);
+    if (runCmdMatch) {
+      const found = findAdminCommand(runCmdMatch[1]);
+      if (!found) {
+        return `Unknown command "${runCmdMatch[1].trim()}". Try shut down, diagnostics, overclock, or safe mode.`;
+      }
+      return `[ADMIN ${found.cmd}] ${found.run()}`;
+    }
+
+    // Direct slash command if admin is unlocked
+    if (state.adminUnlocked && q.startsWith('/')) {
+      const found = findAdminCommand(q);
+      if (found) return `[ADMIN ${found.cmd}] ${found.run()}`;
+    }
+
     // Explicit Wikipedia trigger
     const wikiTrigger = clean.match(/^use ai (?:to )?(.+)/i);
     if (wikiTrigger) {
       const summary = await fetchWikipediaSummary(wikiTrigger[1]);
       if (summary) return summary;
       return `I checked Wikipedia for that, ${name}, but couldn't find a clean summary.`;
-    }
-
-    // Direct slash command if admin is unlocked
-    if (state.adminUnlocked && q.startsWith('/')) {
-      const found = ADMIN_COMMANDS.find(c => c.cmd === q);
-      if (found) return `[ADMIN ${found.cmd}] ${found.run()}`;
     }
 
     // Timers & Shortcuts
@@ -966,13 +1036,13 @@
     if (q.includes('clear log') || q.includes('clear chat')) { clearLog(); return `Log cleared.`; }
 
     return pick([
-      `Got you, ${name}. Say "Use AI to tell me..." if you want a Wikipedia lookup.`,
+      `Got you, ${name}. Say "Run command diagnostics" or "Run command shut down" anytime.`,
       `I'm listening, ${name}.`,
       `Noted, ${name}.`
     ]);
   }
 
-  /* Speech Recognition (no persistent getUserMedia lock) */
+  /* Speech Recognition */
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   let recognition = null;
 
@@ -1017,6 +1087,7 @@
   }
 
   function startListening() {
+    if (state.isSleeping) return;
     if (!SpeechRecognition) {
       liveTranscript.textContent = 'Speech recognition unavailable here. Use the text box below.';
       return;
@@ -1043,6 +1114,18 @@
   }
 
   function toggleListening() {
+    // 5-tap wake handler when Darvis is powered down
+    if (state.isSleeping) {
+      state.wakeTaps += 1;
+      playChime(320 + state.wakeTaps * 60, 0.06);
+      if (state.wakeTaps >= 5) {
+        wakeFromSleep();
+      } else {
+        liveTranscript.textContent = `Darvis is sleeping. Tap ${5 - state.wakeTaps} more time${5 - state.wakeTaps === 1 ? '' : 's'} to wake (${state.wakeTaps}/5).`;
+      }
+      return;
+    }
+
     if ('speechSynthesis' in window) {
       const unlock = new SpeechSynthesisUtterance('');
       unlock.volume = 0;
@@ -1061,6 +1144,10 @@
   }
 
   function submitTypedCommand() {
+    if (state.isSleeping) {
+      liveTranscript.textContent = `Darvis is sleeping. Tap the grey core ${5 - state.wakeTaps} more time${5 - state.wakeTaps === 1 ? '' : 's'} to wake.`;
+      return;
+    }
     const val = textCmdInput.value.trim();
     if (!val) return;
     textCmdInput.value = '';
@@ -1068,6 +1155,7 @@
   }
 
   async function handleUserSpeech(text) {
+    if (state.isSleeping) return;
     addLog('user', text);
     setMode('THINKING');
     const reply = await localBrain(text);
@@ -1081,6 +1169,7 @@
   }
 
   function speak(text) {
+    if (state.isSleeping) return;
     if (!('speechSynthesis' in window)) {
       setMode('IDLE');
       state.suppressNextLoop = false;
@@ -1094,10 +1183,11 @@
     if (chosen) utter.voice = chosen;
     utter.onstart = () => { setMode('SPEAKING'); playChime(520, 0.06); };
     utter.onend = () => {
+      if (state.isSleeping) return;
       setMode('IDLE');
       const shouldLoop = setAutoLoop.checked && !state.suppressNextLoop;
       state.suppressNextLoop = false;
-      if (shouldLoop) setTimeout(() => { if (state.mode === 'IDLE') startListening(); }, 450);
+      if (shouldLoop) setTimeout(() => { if (state.mode === 'IDLE' && !state.isSleeping) startListening(); }, 450);
     };
     utter.onerror = () => {
       setMode('IDLE');
@@ -1106,7 +1196,7 @@
     speechSynthesis.speak(utter);
   }
 
-  /* Red Core Canvas */
+  /* Red / Grey Core Canvas */
   const canvas = document.getElementById('coreCanvas');
   const ctx = canvas.getContext('2d');
   let angle = 0;
@@ -1129,21 +1219,31 @@
     const pulseMult = parseFloat(setPulse.value) || 1.0;
 
     ctx.clearRect(0, 0, w, h);
-    const speed = (state.mode === 'LISTENING' ? 0.045 : state.mode === 'THINKING' ? 0.075 : state.mode === 'SPEAKING' ? 0.038 : 0.012) * state.coreSpinBoost;
-    const pulse = (state.mode === 'SPEAKING' ? Math.sin(angle * 9) * 14 : state.mode === 'LISTENING' ? Math.sin(angle * 6) * 9 : Math.sin(angle * 2) * 3) * pulseMult;
+
+    const isSleep = state.isSleeping;
+    const speed = isSleep
+      ? 0
+      : (state.mode === 'LISTENING' ? 0.045 : state.mode === 'THINKING' ? 0.075 : state.mode === 'SPEAKING' ? 0.038 : 0.012) * state.coreSpinBoost;
+    const pulse = isSleep
+      ? 0
+      : (state.mode === 'SPEAKING' ? Math.sin(angle * 9) * 14 : state.mode === 'LISTENING' ? Math.sin(angle * 6) * 9 : Math.sin(angle * 2) * 3) * pulseMult;
     angle += speed;
+
+    const ringOuter = isSleep ? '#6b7280' : '#ff2233';
+    const ringMid = isSleep ? '#808892' : '#ff3344';
+    const ringInner = isSleep ? '#959ca5' : '#ff6673';
 
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(angle);
-    ctx.strokeStyle = '#ff2233'; ctx.globalAlpha = 0.55; ctx.lineWidth = 2.5; ctx.setLineDash([22, 12, 6, 12]);
+    ctx.strokeStyle = ringOuter; ctx.globalAlpha = isSleep ? 0.35 : 0.55; ctx.lineWidth = 2.5; ctx.setLineDash([22, 12, 6, 12]);
     ctx.beginPath(); ctx.arc(0, 0, baseR + 28 + pulse * 0.6, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
 
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(-angle * 1.5);
-    ctx.strokeStyle = '#ff3344'; ctx.globalAlpha = 0.9; ctx.lineWidth = 4;
+    ctx.strokeStyle = ringMid; ctx.globalAlpha = isSleep ? 0.5 : 0.9; ctx.lineWidth = 4;
     for (let i = 0; i < 4; i++) {
       const s = i * (Math.PI / 2) + 0.15;
       ctx.beginPath(); ctx.arc(0, 0, baseR + 4 + pulse * 0.8, s, s + 1.05); ctx.stroke();
@@ -1153,13 +1253,13 @@
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(angle * 2.1);
-    ctx.strokeStyle = '#ff6673'; ctx.globalAlpha = 0.7; ctx.lineWidth = 1.8; ctx.setLineDash([8, 8]);
+    ctx.strokeStyle = ringInner; ctx.globalAlpha = isSleep ? 0.35 : 0.7; ctx.lineWidth = 1.8; ctx.setLineDash([8, 8]);
     ctx.beginPath(); ctx.arc(0, 0, baseR * 0.78 + pulse * 0.4, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
 
     const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, baseR * 1.15 + pulse);
-    grad.addColorStop(0, 'rgba(255, 34, 51, 0.35)');
-    grad.addColorStop(0.5, 'rgba(255, 34, 51, 0.12)');
+    grad.addColorStop(0, isSleep ? 'rgba(130, 140, 150, 0.22)' : 'rgba(255, 34, 51, 0.35)');
+    grad.addColorStop(0.5, isSleep ? 'rgba(130, 140, 150, 0.08)' : 'rgba(255, 34, 51, 0.12)');
     grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = grad;
     ctx.beginPath(); ctx.arc(cx, cy, baseR * 1.15 + pulse, 0, Math.PI * 2); ctx.fill();
@@ -1169,4 +1269,4 @@
   draw();
 </script>
 </body>
-</html>></html>
+</html></html>
