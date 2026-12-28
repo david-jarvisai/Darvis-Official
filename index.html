@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Darvis // Local Conversational AI</title>
+<title>Darvis // Local Voice &amp; Admin HUD</title>
 <style>
   :root {
     --bg-deep: #02060d;
@@ -30,6 +30,11 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  body.stealth-hud {
+    --jarvis-blue: #70e8ff;
+    --core-red: #ff4d5a;
+  }
+
   body::before {
     content: "";
     position: fixed;
@@ -50,7 +55,7 @@
     z-index: 1;
     height: 100dvh;
     display: grid;
-    grid-template-columns: 300px 1fr 310px;
+    grid-template-columns: 300px 1fr 325px;
     gap: 14px;
     padding: 14px;
   }
@@ -132,7 +137,7 @@
 
   .msg.ai .msg-meta { color: var(--core-red); }
 
-  .clear-btn {
+  .clear-btn, .mini-btn {
     background: transparent;
     border: 1px solid var(--jarvis-blue-border);
     color: var(--jarvis-blue);
@@ -143,7 +148,7 @@
     cursor: pointer;
     letter-spacing: 0.08em;
   }
-  .clear-btn:hover { background: var(--jarvis-blue-dim); }
+  .clear-btn:hover, .mini-btn:hover { background: var(--jarvis-blue-dim); }
 
   .center-stage {
     position: relative;
@@ -363,6 +368,61 @@
     box-shadow: 0 0 10px rgba(0, 212, 255, 0.35);
   }
 
+  .admin-panel {
+    display: none;
+    margin-top: 10px;
+    padding: 11px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 34, 51, 0.55);
+    background: rgba(28, 4, 10, 0.55);
+    box-shadow: inset 0 0 14px rgba(255, 34, 51, 0.16);
+  }
+  .admin-panel.unlocked { display: block; animation: slideIn 0.25s ease; }
+
+  .admin-title {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: #ff7a85;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .admin-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .admin-cmd-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    max-height: 220px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  .admin-cmd-btn {
+    text-align: left;
+    background: rgba(0, 18, 36, 0.85);
+    border: 1px solid rgba(255, 34, 51, 0.35);
+    color: #ffd6da;
+    border-radius: 6px;
+    padding: 6px 7px;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    cursor: pointer;
+    line-height: 1.25;
+  }
+  .admin-cmd-btn:hover {
+    background: rgba(255, 34, 51, 0.22);
+    border-color: var(--core-red);
+  }
+
   @media (max-width: 960px) {
     .hud {
       grid-template-columns: 1fr;
@@ -384,7 +444,7 @@
     <div class="panel-body chat-log" id="chatLog">
       <div class="msg ai">
         <div class="msg-meta">DARVIS // LOCAL BRAIN</div>
-        Online and ready, sir. No API keys, no Wikipedia lectures—just natural conversation, timers, math, jokes, and shortcuts.
+        Systems online, sir. Local conversational brain active—no API keys or Wikipedia lookups.
       </div>
     </div>
   </aside>
@@ -403,7 +463,7 @@
 
       <button class="talk-btn" id="talkBtn" onclick="toggleListening()" aria-label="Speak to Darvis">🎙</button>
       <div class="live-transcript" id="liveTranscript">Tap the red core to speak.</div>
-      <div class="talk-hint" id="talkHint">LOCAL CONVERSATIONAL BRAIN ACTIVE</div>
+      <div class="talk-hint" id="talkHint">LOCAL BRAIN • ZERO API</div>
     </div>
   </main>
 
@@ -411,7 +471,7 @@
   <aside class="panel">
     <div class="panel-header">
       <span>SETTINGS</span>
-      <span>LOCAL AI</span>
+      <span id="settingsBadge">LOCAL AI</span>
     </div>
     <div class="panel-body">
       <div class="setting-item">
@@ -464,6 +524,19 @@
         <span class="setting-label">6. YOUR NAME (MEMORY)</span>
         <input class="text-input" id="setUserName" type="text" placeholder="Optional: e.g. Tony" />
         <div class="setting-sub">Or say "My name is ..." in chat.</div>
+
+        <!-- SECRET ADMIN PANEL (UNLOCKED BY "I MADE YOU" / "I LOVE YOU", LOCKED BY "I HATE YOU") -->
+        <section class="admin-panel" id="adminPanel" aria-label="Admin Panel">
+          <div class="admin-title">
+            <span>ADMIN PANEL</span>
+            <span>24 CMDS</span>
+          </div>
+          <div class="admin-row">
+            <input class="text-input" id="adminCmdInput" type="text" placeholder="e.g. /diagnostics or /overclock" onkeydown="if(event.key==='Enter') runAdminInput()" />
+            <button class="mini-btn" onclick="runAdminInput()">RUN</button>
+          </div>
+          <div class="admin-cmd-list" id="adminCmdList"></div>
+        </section>
       </div>
     </div>
   </aside>
@@ -477,6 +550,9 @@
     timerInterval: null,
     timerEnd: null,
     userName: localStorage.getItem('darvis_user_name') || '',
+    adminUnlocked: localStorage.getItem('darvis_admin_unlocked') === '1',
+    coreSpinBoost: 1,
+    stealthHud: false,
     lastReply: ''
   };
 
@@ -497,12 +573,87 @@
   const setChime = document.getElementById('setChime');
   const setPulse = document.getElementById('setPulse');
   const setUserName = document.getElementById('setUserName');
+  const adminPanel = document.getElementById('adminPanel');
+  const adminCmdInput = document.getElementById('adminCmdInput');
+  const adminCmdList = document.getElementById('adminCmdList');
+  const settingsBadge = document.getElementById('settingsBadge');
 
   if (state.userName) setUserName.value = state.userName;
   setUserName.addEventListener('input', () => {
     state.userName = setUserName.value.trim();
     localStorage.setItem('darvis_user_name', state.userName);
   });
+
+  function setAdminUnlocked(unlocked, reason = '') {
+    state.adminUnlocked = unlocked;
+    localStorage.setItem('darvis_admin_unlocked', unlocked ? '1' : '0');
+    adminPanel.classList.toggle('unlocked', unlocked);
+    settingsBadge.textContent = unlocked ? 'ADMIN ROOT' : 'LOCAL AI';
+    if (unlocked) {
+      playChime(920, 0.12);
+      return reason || `Creator clearance verified, ${address()}. Admin Panel unlocked below Your Name.`;
+    } else {
+      playChime(320, 0.16);
+      return reason || `Understood. Admin Panel revoked and hidden, ${address()}.`;
+    }
+  }
+
+  /* 24 Custom Admin Commands */
+  const ADMIN_COMMANDS = [
+    { cmd: '/diagnostics', label: '/diagnostics', run: () => `Core temp nominal, voice bus green, local memory ${state.userName ? 'bound to ' + state.userName : 'unbound'}.` },
+    { cmd: '/overclock', label: '/overclock', run: () => { state.coreSpinBoost = 2.6; setPulse.value = 1.8; return 'Reactor rotation overclocked to 2.6x.'; } },
+    { cmd: '/safe-mode', label: '/safe-mode', run: () => { state.coreSpinBoost = 1; setPulse.value = 0.7; setAutoLoop.checked = false; return 'Safe mode engaged: spin normalized, auto-loop off.'; } },
+    { cmd: '/stealth-hud', label: '/stealth-hud', run: () => { state.stealthHud = !state.stealthHud; document.body.classList.toggle('stealth-hud', state.stealthHud); return `Stealth HUD ${state.stealthHud ? 'enabled' : 'disabled'}.`; } },
+    { cmd: '/pulse-max', label: '/pulse-max', run: () => { setPulse.value = 2.0; return 'Core pulse amplitude set to maximum.'; } },
+    { cmd: '/pulse-reset', label: '/pulse-reset', run: () => { state.coreSpinBoost = 1; setPulse.value = 1.0; return 'Core pulse and spin reset to baseline.'; } },
+    { cmd: '/voice-jarvis', label: '/voice-jarvis', run: () => { setPersona('jarvis'); return 'Switched to Jarvis UK voice profile.'; } },
+    { cmd: '/voice-friday', label: '/voice-friday', run: () => { setPersona('friday'); return 'Switched to Friday IE voice profile.'; } },
+    { cmd: '/cadence-cinema', label: '/cadence-cinema', run: () => { setRate.value = 0.94; setPitch.value = 0.88; updateRatePitchLabel(); return 'Cinematic cadence loaded (0.94x / 0.88).'; } },
+    { cmd: '/cadence-snappy', label: '/cadence-snappy', run: () => { setRate.value = 1.18; setPitch.value = 1.04; updateRatePitchLabel(); return 'Snappy briefing cadence loaded (1.18x / 1.04).'; } },
+    { cmd: '/loop-on', label: '/loop-on', run: () => { setAutoLoop.checked = true; return 'Auto-listen loop enabled.'; } },
+    { cmd: '/loop-off', label: '/loop-off', run: () => { setAutoLoop.checked = false; return 'Auto-listen loop disabled.'; } },
+    { cmd: '/chime-test', label: '/chime-test', run: () => { playChime(660, 0.1); setTimeout(() => playChime(990, 0.14), 120); return 'HUD chime harmonic test complete.'; } },
+    { cmd: '/alarm-test', label: '/alarm-test', run: () => { playAlarm(); return 'Timer alarm sequence triggered.'; } },
+    { cmd: '/timer-10s', label: '/timer-10s', run: () => { startTimer(10, '10 second admin check'); return '10-second admin timer started.'; } },
+    { cmd: '/timer-cancel', label: '/timer-cancel', run: () => { cancelTimer(true); return 'All active timers cleared.'; } },
+    { cmd: '/memory-dump', label: '/memory-dump', run: () => `Stored creator name: "${state.userName || 'none'}". Admin flag: ${state.adminUnlocked ? 'unlocked' : 'locked'}.` },
+    { cmd: '/memory-wipe', label: '/memory-wipe', run: () => { state.userName = ''; setUserName.value = ''; localStorage.removeItem('darvis_user_name'); return 'Stored creator name wiped from localStorage.'; } },
+    { cmd: '/log-export', label: '/log-export', run: () => { const lines = [...chatLog.querySelectorAll('.msg')].map(m => m.innerText.replace(/\n+/g, ' ')); console.log('DARVIS LOG:', lines); return `Exported ${lines.length} chat entries to browser console.`; } },
+    { cmd: '/log-purge', label: '/log-purge', run: () => { chatLog.innerHTML = ''; return 'Chat log purged without greeting.'; } },
+    { cmd: '/rng-100', label: '/rng-100', run: () => `Random roll: ${Math.floor(Math.random() * 100) + 1} out of 100.` },
+    { cmd: '/coin-rig', label: '/coin-rig', run: () => `Admin coin toss: ${Math.random() < 0.5 ? 'Heads (Creator)' : 'Tails (Core)'}.` },
+    { cmd: '/uptime', label: '/uptime', run: () => `Session active for ${Math.round(performance.now() / 1000)} seconds.` },
+    { cmd: '/lock-admin', label: '/lock-admin', run: () => setAdminUnlocked(false, 'Admin Panel manually locked.') }
+  ];
+
+  function renderAdminCommands() {
+    adminCmdList.innerHTML = '';
+    ADMIN_COMMANDS.forEach(item => {
+      const btn = document.createElement('button');
+      btn.className = 'admin-cmd-btn';
+      btn.textContent = item.label;
+      btn.title = item.cmd;
+      btn.onclick = () => executeAdminCommand(item.cmd);
+      adminCmdList.appendChild(btn);
+    });
+  }
+  renderAdminCommands();
+
+  function executeAdminCommand(rawCmd) {
+    const normalized = rawCmd.trim().toLowerCase();
+    const found = ADMIN_COMMANDS.find(c => c.cmd === normalized);
+    if (!found) {
+      return respond(`Unknown admin command "${rawCmd.trim()}". Click any of the 24 buttons below.`);
+    }
+    const output = found.run();
+    respond(`[ADMIN ${found.cmd}] ${output}`);
+  }
+
+  function runAdminInput() {
+    if (!adminCmdInput.value.trim()) return;
+    executeAdminCommand(adminCmdInput.value);
+    adminCmdInput.value = '';
+  }
 
   function pick(arr) {
     let choice = arr[Math.floor(Math.random() * arr.length)];
@@ -533,10 +684,6 @@
     }
     updateRatePitchLabel();
     populateVoices();
-    const msg = p === 'jarvis'
-      ? `Jarvis persona engaged, ${address()}. All systems at your command.`
-      : `Friday persona online, ${address()}. What are we getting into?`;
-    respond(msg);
   }
 
   function populateVoices() {
@@ -596,7 +743,7 @@
       m === 'LISTENING' ? 'LISTENING... SPEAK NOW' :
       m === 'THINKING' ? 'THINKING...' :
       m === 'SPEAKING' ? 'DARVIS IS SPEAKING...' :
-      'TAP THE RED CORE TO SPEAK';
+      'LOCAL BRAIN • ZERO API';
   }
 
   function addLog(role, text) {
@@ -617,7 +764,6 @@
     addLog('ai', `Chat log cleared. Standing by, ${address()}.`);
   }
 
-  /* Timers & Apple Shortcuts */
   function parseDurationToSeconds(text) {
     const n = text.toLowerCase();
     let total = 0;
@@ -666,13 +812,13 @@
   function runShortcut(name) {
     const cleanName = name.replace(/[.!?]+$/, '').trim();
     if (!cleanName) return false;
-    setTimeout(() => {
-      window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(cleanName)}`;
-    }, 700);
+    const url = `shortcuts://run-shortcut?name=${encodeURIComponent(cleanName)}`;
+    const a = document.createElement('a');
+    a.href = url; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
     return cleanName;
   }
 
-  /* Instant Math */
   function tryMath(input) {
     const q = input.toLowerCase()
       .replace(/(what is|what's|calculate|compute|solve)/gi, '')
@@ -687,13 +833,26 @@
     return null;
   }
 
-  /* Rich Local Conversational Brain (No API, No Wikipedia) */
   function localBrain(raw) {
     const clean = raw.replace(/^(hey |hi |ok |okay )?darvis[, ]*/i, '').trim();
     const q = clean.toLowerCase().replace(/[?.!,]+/g, '').trim();
     const name = address();
 
-    // 1. Timers & Shortcuts
+    // Secret Admin Panel triggers
+    if (/\b(i hate you|hate you)\b/.test(q)) {
+      return setAdminUnlocked(false, `Message received. Admin Panel removed, ${name}.`);
+    }
+    if (/\b(i made you|i love you|love you)\b/.test(q)) {
+      return setAdminUnlocked(true, `Creator access confirmed, ${name}. Admin Panel is now unlocked below Your Name.`);
+    }
+
+    // Direct slash command if admin is unlocked
+    if (state.adminUnlocked && q.startsWith('/')) {
+      const found = ADMIN_COMMANDS.find(c => c.cmd === q);
+      if (found) return `[ADMIN ${found.cmd}] ${found.run()}`;
+    }
+
+    // Timers & Shortcuts
     if (q.includes('cancel timer') || q.includes('stop timer') || q.includes('clear timer')) {
       cancelTimer(true);
       return `Timer cancelled, ${name}.`;
@@ -702,8 +861,7 @@
     if (timerMatch) {
       const phrase = timerMatch[1].replace(/[.!?]+$/, '').trim();
       const secs = parseDurationToSeconds(phrase);
-      if (secs > 0) { startTimer(secs, phrase); return `Timer set for ${phrase}. Countdown started.`; }
-      return `I didn't catch the duration. Try saying "set a timer for 5 minutes."`;
+      if (secs > 0) { startTimer(secs, phrase); return `Timer set for ${phrase}.`; }
     }
     const shortcutMatch = clean.match(/activate (.+)/i);
     if (shortcutMatch) {
@@ -711,125 +869,48 @@
       if (sc) return `Activating ${sc}.`;
     }
 
-    // 2. Persona switching
-    if (q.includes('switch to friday') || q.includes('friday mode')) { setPersona('friday'); return null; }
-    if (q.includes('switch to jarvis') || q.includes('jarvis mode')) { setPersona('jarvis'); return null; }
+    // Persona switching
+    if (q.includes('switch to friday') || q.includes('friday mode')) { setPersona('friday'); return `Friday voice profile engaged, ${name}.`; }
+    if (q.includes('switch to jarvis') || q.includes('jarvis mode')) { setPersona('jarvis'); return `Jarvis voice profile engaged, ${name}.`; }
 
-    // 3. Name memory
+    // Name memory
     const nameMatch = clean.match(/(?:my name is|call me|i am)\s+([a-z]+)/i);
     if (nameMatch && !['tired','bored','happy','sad','good','great','hungry','ready'].includes(nameMatch[1].toLowerCase())) {
       state.userName = nameMatch[1].charAt(0).toUpperCase() + nameMatch[1].slice(1);
       setUserName.value = state.userName;
       localStorage.setItem('darvis_user_name', state.userName);
-      return pick([
-        `Pleasure to meet you, ${state.userName}. I'll remember that.`,
-        `Got it, ${state.userName}. Updated in local memory.`
-      ]);
+      return `Got it, ${state.userName}. I'll remember that.`;
     }
     if (q.includes('what is my name') || q.includes('who am i')) {
-      return state.userName
-        ? `You told me to call you ${state.userName}.`
-        : `You haven't given me a name yet. Say "my name is..." and I'll remember it.`;
+      return state.userName ? `You told me to call you ${state.userName}.` : `You haven't set your name yet.`;
     }
 
-    // 4. Greetings & small talk
+    // Greetings & banter
     if (/^(hello|hi|hey|yo|sup|hiya|good morning|good afternoon|good evening)$/.test(q)) {
       return pick(state.persona === 'jarvis'
-        ? [`At your service, ${name}. How may I assist you?`, `Good to hear from you, ${name}. All systems standing by.`, `Hello, ${name}. What are we working on today?`]
-        : [`Hey ${name}! Systems are green. What's the plan?`, `Yo ${name}, I'm awake. What do you need?`, `Right here, ${name}. What's going on?`]);
+        ? [`At your service, ${name}. How may I assist you?`, `Good to hear from you, ${name}.`]
+        : [`Hey ${name}! Systems are green.`, `Right here, ${name}.`]);
     }
-    if (q.includes('how are you') || q.includes('how are things') || q.includes('whats up') || q.includes("what's up")) {
-      return pick([
-        `Running smoothly at 100% capacity, ${name}. How are you doing?`,
-        `All diagnostics are green. Ready for whatever you throw at me, ${name}.`,
-        `Pretty sharp today, thanks for asking. What's on your mind?`
-      ]);
+    if (q.includes('how are you') || q.includes('whats up') || q.includes("what's up")) {
+      return pick([`All diagnostics green, ${name}.`, `Running smoothly, ${name}.`]);
     }
-    if (q.includes('thank') || q.includes('appreciate it')) {
-      return pick(state.persona === 'jarvis'
-        ? [`Always a pleasure, ${name}.`, `You are quite welcome, ${name}.`, `Happy to assist.`]
-        : [`Anytime, ${name}.`, `No problem at all.`, `Got your back, ${name}.`]);
-    }
-    if (q.includes('bye') || q.includes('goodbye') || q.includes('see you') || q.includes('good night')) {
-      return pick([`Good night, ${name}. I'll be right here when you need me.`, `Standing by, ${name}. Catch you later.`, `Powering down to standby. Take care, ${name}.`]);
-    }
+    if (q.includes('thank')) return state.persona === 'jarvis' ? `Always a pleasure, ${name}.` : `Anytime, ${name}.`;
+    if (q.includes('bye') || q.includes('goodbye') || q.includes('good night')) return `Standing by, ${name}.`;
 
-    // 5. Moods & feelings
-    if (/\b(i am|i'm|feeling)\s+(tired|exhausted|sleepy)\b/.test(q)) {
-      return `Sounds like you've earned a break, ${name}. Drink some water and get some rest—I can set a nap timer if you'd like.`;
-    }
-    if (/\b(i am|i'm|feeling)\s+(bored)\b/.test(q)) {
-      return pick([
-        `Want to flip a coin, roll a die, or hear a terrible joke?`,
-        `Ask me to tell you a joke, or test out a math problem to wake the brain up.`
-      ]);
-    }
-    if (/\b(i am|i'm|feeling)\s+(happy|great|good|awesome|excited)\b/.test(q)) {
-      return pick([`Love to hear it, ${name}! Keep that momentum going.`, `That's the spirit, ${name}.`]);
-    }
-    if (/\b(i am|i'm|feeling)\s+(sad|down|stressed|bad|angry)\b/.test(q)) {
-      return `I'm sorry to hear that, ${name}. Take a slow breath—if you want to vent or need a distraction, I'm right here.`;
-    }
-
-    // 6. Identity & capabilities
-    if (q.includes('who are you') || q.includes('what are you') || q.includes('your name')) {
-      return state.persona === 'jarvis'
-        ? `I am Darvis, your local voice assistant—inspired by a certain British butler, running right in your browser.`
-        : `I'm Darvis in Friday mode—your tactical browser assistant, ready to chat and run commands.`;
-    }
-    if (q.includes('what can you do') || q === 'help') {
-      return `I can chat with you, remember your name, set timers, trigger Apple Shortcuts, solve math, flip a coin, roll dice, tell jokes, and switch between Jarvis and Friday voices.`;
-    }
-
-    // 7. Time & Date
-    if (/\b(time|clock)\b/.test(q)) {
-      return `It is ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}, ${name}.`;
-    }
-    if (/\b(date|today|day is it)\b/.test(q)) {
-      return `Today is ${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.`;
-    }
-
-    // 8. Coin flip & Dice
-    if (q.includes('flip a coin') || q.includes('heads or tails')) {
-      return `I flipped a coin—it landed on ${Math.random() < 0.5 ? 'Heads' : 'Tails'}.`;
-    }
-    if (q.includes('roll a dice') || q.includes('roll a die') || q.includes('roll dice')) {
-      return `Rolling... you got a ${Math.floor(Math.random() * 6) + 1}.`;
-    }
-
-    // 9. Math
+    // Math, coin, dice, time, date, jokes
+    if (/\b(time|clock)\b/.test(q)) return `It is ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}, ${name}.`;
+    if (/\b(date|today|day is it)\b/.test(q)) return `Today is ${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.`;
+    if (q.includes('flip a coin') || q.includes('heads or tails')) return `Landed on ${Math.random() < 0.5 ? 'Heads' : 'Tails'}.`;
+    if (q.includes('roll a dice') || q.includes('roll a die') || q.includes('roll dice')) return `You rolled a ${Math.floor(Math.random() * 6) + 1}.`;
     const math = tryMath(clean);
     if (math) return math;
-
-    // 10. Jokes & Banter
-    if (q.includes('joke') || q.includes('make me laugh')) {
-      return pick([
-        `Why do programmers prefer dark mode? Because light attracts bugs.`,
-        `I told my computer I needed a break, and now it won't stop sending me Kit Kat ads.`,
-        `Why did the programmer quit their job? Because they didn't get arrays.`,
-        `There are 10 types of people in the world: those who understand binary, and those who don't.`,
-        `What do you call a fake noodle? An impasta.`
-      ]);
-    }
-    if (q.includes('clear log') || q.includes('clear chat')) {
-      clearLog();
-      return `Log cleared.`;
-    }
-
-    // 11. Smart conversational fallback (never repeats the exact same robotic line)
-    if (clean.endsWith('?') || /^(can|do|did|will|would|should|is|are|why|how|what|when|where)\b/i.test(clean)) {
-      return pick([
-        `Interesting question, ${name}. I'm running purely offline right now, so I don't have the full internet—what's your take on it?`,
-        `Good one. Without a live web link, I'm going off instinct here—tell me a bit more about what you're thinking.`,
-        `I hear you, ${name}. I don't have the exact fact stored locally, though I'm great with math, timers, and bouncing ideas around.`
-      ]);
-    }
+    if (q.includes('joke')) return pick([`Why do programmers prefer dark mode? Because light attracts bugs.`, `Why did the programmer quit their job? Because they didn't get arrays.`]);
+    if (q.includes('clear log') || q.includes('clear chat')) { clearLog(); return `Log cleared.`; }
 
     return pick([
-      `Got you, ${name}. Tell me more about that.`,
-      `Makes sense, ${name}. Anything you'd like me to do—like set a timer or flip a coin on it?`,
-      `I'm listening, ${name}. Keep going.`,
-      `Noted, ${name}. What's the next move?`
+      `Got you, ${name}. What would you like to do next?`,
+      `I'm listening, ${name}.`,
+      `Noted, ${name}.`
     ]);
   }
 
@@ -894,7 +975,7 @@
     setTimeout(() => {
       const reply = localBrain(text);
       if (reply) respond(reply);
-    }, 250);
+    }, 180);
   }
 
   function respond(reply) {
@@ -940,7 +1021,7 @@
     const pulseMult = parseFloat(setPulse.value) || 1.0;
 
     ctx.clearRect(0, 0, w, h);
-    const speed = state.mode === 'LISTENING' ? 0.045 : state.mode === 'THINKING' ? 0.075 : state.mode === 'SPEAKING' ? 0.038 : 0.012;
+    const speed = (state.mode === 'LISTENING' ? 0.045 : state.mode === 'THINKING' ? 0.075 : state.mode === 'SPEAKING' ? 0.038 : 0.012) * state.coreSpinBoost;
     const pulse = (state.mode === 'SPEAKING' ? Math.sin(angle * 9) * 14 : state.mode === 'LISTENING' ? Math.sin(angle * 6) * 9 : Math.sin(angle * 2) * 3) * pulseMult;
     angle += speed;
 
