@@ -396,7 +396,7 @@
     <div class="panel-body chat-log" id="chatLog">
       <div class="msg ai">
         <div class="msg-meta">DARVIS // ONLINE</div>
-        Neural voice bus ready. Add an ElevenLabs TTS key + Voice ID in Setting 7 for studio-grade speech, or use local browser voices immediately.
+        Systems ready, sir. Say hello, ask a question, set a timer, or say "Activate [Shortcut Name]".
       </div>
     </div>
   </aside>
@@ -426,7 +426,6 @@
       <span>7 MODULES</span>
     </div>
     <div class="panel-body">
-      <!-- 1. Persona -->
       <div class="setting-item">
         <span class="setting-label">1. VOICE PERSONA</span>
         <div class="persona-toggle">
@@ -435,7 +434,6 @@
         </div>
       </div>
 
-      <!-- 2. Auto-Listen Loop -->
       <div class="setting-item">
         <div class="setting-row">
           <div>
@@ -449,7 +447,6 @@
         </div>
       </div>
 
-      <!-- 3. Speech Rate & Pitch -->
       <div class="setting-item">
         <div class="setting-row">
           <span class="setting-label" style="margin:0;">3. RATE &amp; PITCH</span>
@@ -459,13 +456,11 @@
         <input type="range" id="setPitch" min="0.6" max="1.3" step="0.02" value="0.94" oninput="updateRatePitchLabel()" style="margin-top:6px;" />
       </div>
 
-      <!-- 4. Local Browser Voice Fallback -->
       <div class="setting-item">
         <span class="setting-label">4. FALLBACK VOICE</span>
         <select id="setVoice"></select>
       </div>
 
-      <!-- 5. Core Pulse & HUD Audio -->
       <div class="setting-item">
         <div class="setting-row">
           <span class="setting-label" style="margin:0;">5. PULSE &amp; HUD CHIMES</span>
@@ -477,7 +472,6 @@
         <input type="range" id="setPulse" min="0.3" max="2.0" step="0.1" value="1.0" style="margin-top:8px;" />
       </div>
 
-      <!-- 6. ElevenLabs TTS (Studio Voice Engine) -->
       <div class="setting-item">
         <span class="setting-label">6. NEURAL VOICE API (ELEVENLABS)</span>
         <input class="text-input" id="setTtsKey" type="password" placeholder="[ELEVENLABS_API_KEY]" style="margin-bottom:6px;" />
@@ -486,7 +480,6 @@
         <div class="setting-sub">Uses neural TTS when set; falls back to browser voice.</div>
       </div>
 
-      <!-- 7. Optional Chat LLM API -->
       <div class="setting-item">
         <span class="setting-label">7. CHAT LLM API (OPTIONAL)</span>
         <input class="text-input" id="setEndpoint" type="text" placeholder="[ENDPOINT]" style="margin-bottom:6px;" />
@@ -613,7 +606,7 @@
     talkBtn.classList.toggle('listening', m === 'LISTENING');
     talkHint.textContent =
       m === 'LISTENING' ? 'LISTENING... SPEAK NOW' :
-      m === 'THINKING' ? 'SYNTHESIZING RESPONSE...' :
+      m === 'THINKING' ? 'PROCESSING...' :
       m === 'SPEAKING' ? 'DARVIS IS SPEAKING...' :
       'TAP THE RED CORE TO SPEAK';
   }
@@ -699,6 +692,47 @@
       window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(cleanName)}`;
     }, 700);
     return cleanName;
+  }
+
+  /* Conversational Replies (checked BEFORE Wikipedia) */
+  function localBrain(input) {
+    const q = input.toLowerCase().replace(/[?.!,]+/g, '').trim();
+
+    if (/^(hello|hi|hey|yo|sup|good morning|good afternoon|good evening|hey darvis|hello darvis|hi darvis)$/.test(q)) {
+      return state.persona === 'jarvis'
+        ? 'At your service, sir. How may I assist you?'
+        : 'Hey boss. What can I do for you?';
+    }
+    if (q.includes('how are you')) {
+      return state.persona === 'jarvis'
+        ? 'All systems operating smoothly, sir. Ready whenever you are.'
+        : 'All green on my end, boss. Ready to roll.';
+    }
+    if (q.includes('thank')) {
+      return state.persona === 'jarvis' ? 'Always a pleasure, sir.' : 'Anytime, boss.';
+    }
+    if (q.includes('bye') || q.includes('goodbye') || q.includes('good night')) {
+      return state.persona === 'jarvis' ? 'Good day, sir. Standing by.' : 'Catch you later, boss.';
+    }
+    if (/\b(time|clock)\b/.test(q)) {
+      return `The current time is ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`;
+    }
+    if (/\b(date|today|day is it)\b/.test(q)) {
+      return `Today is ${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.`;
+    }
+    if (q.includes('who are you') || q.includes('your name')) {
+      return state.persona === 'jarvis'
+        ? 'I am Darvis, your voice-activated assistant.'
+        : 'I am Darvis, running Friday mode.';
+    }
+    if (q.includes('joke')) {
+      return 'Why did the programmer quit their job? Because they did not get arrays.';
+    }
+    if (q.includes('clear log') || q.includes('clear chat')) {
+      clearLog();
+      return 'Chat log cleared.';
+    }
+    return null;
   }
 
   /* Knowledge Helpers */
@@ -815,9 +849,15 @@
     if (q.includes('switch to friday')) { setPersona('friday'); return; }
     if (q.includes('switch to jarvis')) { setPersona('jarvis'); return; }
 
+    // 1. Check conversational replies FIRST (so "hello" stays natural!)
+    const quick = localBrain(text);
+    if (quick) return respond(quick);
+
+    // 2. Check instant math
     const mathReply = tryMath(text);
     if (mathReply) return respond(mathReply);
 
+    // 3. Optional external LLM API
     const ep = setEndpoint.value.trim();
     const key = setApiKey.value.trim();
     if (ep && key && !ep.includes('[ENDPOINT]') && !key.includes('[API_KEY]')) {
@@ -836,9 +876,18 @@
       } catch (_) {}
     }
 
-    const wikiReply = await fetchWikiAnswer(text);
-    if (wikiReply) return respond(wikiReply);
-    return respond('No verified match found. Add an LLM API key in Setting 7 for broader reasoning.');
+    // 4. Only search Wikipedia if it actually looks like a knowledge question
+    const looksLikeQuestion = /^(who|what|where|when|why|how|tell me about|explain|define)\b/i.test(text);
+    if (looksLikeQuestion) {
+      const wikiReply = await fetchWikiAnswer(text);
+      if (wikiReply) return respond(wikiReply);
+    }
+
+    return respond(
+      state.persona === 'jarvis'
+        ? 'I am here, sir. Ask me a question, set a timer, or activate a shortcut.'
+        : 'Got you, boss. Ask me something, set a timer, or activate a shortcut.'
+    );
   }
 
   function respond(reply) {
@@ -855,7 +904,6 @@
     if ('speechSynthesis' in window) speechSynthesis.cancel();
   }
 
-  /* Neural TTS (ElevenLabs) with Browser Speech Fallback */
   async function speak(text) {
     stopSpeech();
     const ttsKey = setTtsKey.value.trim();
