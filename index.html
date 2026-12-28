@@ -211,7 +211,7 @@
     text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
   }
 
-  .header-actions { display: flex; gap: 6px; align-items: center; }
+  .header-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 
   .panel-body {
     flex: 1;
@@ -320,6 +320,11 @@
     letter-spacing: 0.08em;
   }
   .clear-btn:hover, .mini-btn:hover { background: var(--jarvis-blue-dim); }
+  .danger-btn {
+    border-color: rgba(255, 34, 51, 0.65);
+    color: #ff8a94;
+  }
+  .danger-btn:hover { background: rgba(255, 34, 51, 0.22); }
 
   .center-stage {
     position: relative;
@@ -704,6 +709,7 @@
       <div class="header-actions">
         <span id="settingsBadge">CLOUD AI</span>
         <button class="clear-btn" type="button" onclick="logoutUser()">LOG OUT</button>
+        <button class="clear-btn danger-btn" type="button" onclick="deleteMyAccount()" title="Permanently delete account">DELETE ACCT</button>
       </div>
     </div>
     <div class="panel-body">
@@ -782,7 +788,7 @@
 
   const state = {
     authMode: 'login',
-    currentUser: null, // Supabase User object
+    currentUser: null,
     sessions: [],
     activeSessionId: null,
     mode: 'IDLE',
@@ -929,6 +935,30 @@
     authScreen.classList.remove('hidden');
   }
 
+  async function deleteMyAccount() {
+    if (!state.currentUser) return;
+    const ok = confirm('Permanently delete your Darvis account and all cloud chats?');
+    if (!ok) return;
+
+    const { error } = await sb.rpc('delete_my_account');
+    if (error) {
+      alert('Could not delete account: ' + error.message);
+      return;
+    }
+
+    stopListening();
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    await sb.auth.signOut();
+    state.currentUser = null;
+    state.sessions = [];
+    state.activeSessionId = null;
+    state.adminUnlocked = false;
+    syncAdminUi();
+    toggleSessionsDrawer(false);
+    authScreen.classList.remove('hidden');
+    setAuthMessage('Account permanently deleted.', true);
+  }
+
   let nameSaveTimeout = null;
   setUserName.addEventListener('input', () => {
     state.userName = setUserName.value.trim();
@@ -954,7 +984,6 @@
     state.syncTimer = setTimeout(() => { saveCloudProfile(); }, 300);
   }
 
-  /* SAVED CHAT SESSIONS (••• DRAWER) */
   function saveUserSessions() {
     scheduleCloudSync();
   }
@@ -1048,7 +1077,6 @@
     }
   }
 
-  /* ADMIN PANEL & 25 COMMANDS */
   function syncAdminUi() {
     adminPanel.classList.toggle('unlocked', state.adminUnlocked);
     settingsBadge.textContent = state.adminUnlocked ? 'ADMIN ROOT' : 'CLOUD AI';
@@ -1325,7 +1353,6 @@
     } catch (_) { return null; }
   }
 
-  /* SMARTER-BUT-NOT-WIKIPEDIA CONVERSATIONAL BRAIN */
   async function localBrain(raw) {
     const clean = raw.replace(/^(hey |hi |ok |okay )?(darvis|jarvis)[, ]*/i, '').trim();
     const q = clean.toLowerCase().replace(/[?.!,]+/g, '').trim();
@@ -1443,7 +1470,6 @@
     ]);
   }
 
-  /* SPEECH RECOGNITION & SYNTHESIS */
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   let recognition = null;
 
@@ -1553,7 +1579,6 @@
     speechSynthesis.speak(utter);
   }
 
-  /* CORE CANVAS */
   const canvas = document.getElementById('coreCanvas');
   const ctx = canvas.getContext('2d');
   let angle = 0;
@@ -1608,7 +1633,6 @@
   }
   draw();
 
-  // Restore existing Supabase session on load
   sb.auth.getSession().then(({ data }) => {
     if (data?.session?.user) {
       enterUserSession(data.session.user, false);
