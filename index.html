@@ -1,9 +1,10 @@
-<html><!DOCTYPE html>
+<html<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Darvis // Local Voice &amp; Admin HUD</title>
+<title>Darvis // Cloud Voice &amp; Admin HUD</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
     --bg-deep: #02060d;
@@ -161,6 +162,7 @@
     cursor: pointer;
   }
   .auth-submit:hover { box-shadow: 0 0 22px rgba(255, 34, 51, 0.45); }
+  .auth-submit:disabled { opacity: 0.6; cursor: not-allowed; }
 
   .auth-error {
     min-height: 1.2em;
@@ -169,6 +171,7 @@
     font-size: 0.72rem;
     color: #ff7a85;
   }
+  .auth-error.ok { color: #7ef9c8; }
 
   .hud {
     position: relative;
@@ -620,26 +623,26 @@
 </style>
 </head>
 <body>
-<!-- AUTH MENU SCREEN -->
-<section class="auth-screen" id="authScreen" aria-label="Darvis Login or Sign Up">
+<!-- SUPABASE AUTH MENU SCREEN -->
+<section class="auth-screen" id="authScreen" aria-label="Darvis Cloud Login or Sign Up">
   <div class="auth-card">
-    <div class="auth-badge">STARK-LOCAL // ACCESS GATE</div>
+    <div class="auth-badge">SUPABASE CLOUD // ACCESS GATE</div>
     <div class="auth-title">DARVIS</div>
-    <div class="auth-sub">Sign up or log in to save your profile, chat history, and admin clearance locally on this device.</div>
+    <div class="auth-sub">Sign up or log in with your email and password to sync your name, admin state, and chat history across your phone, iPad, and browsers.</div>
 
     <div class="auth-tabs">
-      <button class="auth-tab active" id="tabLogin" onclick="switchAuthMode('login')">LOG IN</button>
-      <button class="auth-tab" id="tabSignup" onclick="switchAuthMode('signup')">SIGN UP</button>
+      <button class="auth-tab active" id="tabLogin" type="button" onclick="switchAuthMode('login')">LOG IN</button>
+      <button class="auth-tab" id="tabSignup" type="button" onclick="switchAuthMode('signup')">SIGN UP</button>
     </div>
 
     <form onsubmit="submitAuth(event)">
       <div class="auth-field">
-        <label for="authUser">USERNAME</label>
-        <input class="text-input" id="authUser" type="text" autocomplete="username" placeholder="e.g. tony" required />
+        <label for="authEmail">EMAIL</label>
+        <input class="text-input" id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" required />
       </div>
       <div class="auth-field">
         <label for="authPass">PASSWORD</label>
-        <input class="text-input" id="authPass" type="password" autocomplete="current-password" placeholder="At least 4 characters" required />
+        <input class="text-input" id="authPass" type="password" autocomplete="current-password" placeholder="At least 6 characters" required />
       </div>
       <button class="auth-submit" id="authSubmitBtn" type="submit">ENGAGE DARVIS</button>
       <div class="auth-error" id="authError"></div>
@@ -654,16 +657,16 @@
     <div class="panel-header">
       <span>CHAT LOG</span>
       <div class="header-actions">
-        <button class="clear-btn" onclick="newChatSession()" title="New chat topic">+ NEW</button>
-        <button class="clear-btn" onclick="clearLog()">CLEAR</button>
-        <button class="clear-btn" id="sessionsBtn" onclick="toggleSessionsDrawer()" title="Previous chats">•••</button>
+        <button class="clear-btn" type="button" onclick="newChatSession()" title="New chat topic">+ NEW</button>
+        <button class="clear-btn" type="button" onclick="clearLog()">CLEAR</button>
+        <button class="clear-btn" type="button" id="sessionsBtn" onclick="toggleSessionsDrawer()" title="Previous chats">•••</button>
       </div>
     </div>
 
     <div class="sessions-drawer" id="sessionsDrawer">
       <div class="setting-row" style="margin-bottom:4px;">
         <span class="setting-label" style="margin:0;">PREVIOUS CHATS</span>
-        <button class="mini-btn" onclick="toggleSessionsDrawer(false)">CLOSE</button>
+        <button class="mini-btn" type="button" onclick="toggleSessionsDrawer(false)">CLOSE</button>
       </div>
       <div id="sessionsList" class="chat-log"></div>
     </div>
@@ -680,16 +683,16 @@
 
       <div class="timer-pill" id="timerPill">
         <span>⏱ <span id="timerDisplay">00:00</span></span>
-        <button class="timer-cancel" onclick="cancelTimer()" title="Cancel timer">✕</button>
+        <button class="timer-cancel" type="button" onclick="cancelTimer()" title="Cancel timer">✕</button>
       </div>
 
-      <button class="talk-btn" id="talkBtn" onclick="toggleListening()" aria-label="Speak to Darvis">🎙</button>
+      <button class="talk-btn" type="button" id="talkBtn" onclick="toggleListening()" aria-label="Speak to Darvis">🎙</button>
       <div class="live-transcript" id="liveTranscript">Tap the red core to speak.</div>
       <div class="talk-hint" id="talkHint">LOCAL BRAIN • ON-DEMAND WIKI</div>
 
       <div class="text-fallback">
         <input class="text-input" id="textCmdInput" type="text" placeholder="Chat, 'Run command ...', or 'Use AI to ...'" onkeydown="if(event.key==='Enter') submitTypedCommand()" />
-        <button class="mini-btn" onclick="submitTypedCommand()">SEND</button>
+        <button class="mini-btn" type="button" onclick="submitTypedCommand()">SEND</button>
       </div>
     </div>
   </main>
@@ -699,16 +702,16 @@
     <div class="panel-header">
       <span>SETTINGS</span>
       <div class="header-actions">
-        <span id="settingsBadge">LOCAL AI</span>
-        <button class="clear-btn" onclick="logoutUser()">LOG OUT</button>
+        <span id="settingsBadge">CLOUD AI</span>
+        <button class="clear-btn" type="button" onclick="logoutUser()">LOG OUT</button>
       </div>
     </div>
     <div class="panel-body">
       <div class="setting-item">
         <span class="setting-label">1. VOICE PERSONA</span>
         <div class="persona-toggle">
-          <button class="persona-btn active" id="btnJarvis" onclick="setPersona('jarvis')">JARVIS (UK)</button>
-          <button class="persona-btn" id="btnFriday" onclick="setPersona('friday')">FRIDAY (IE)</button>
+          <button class="persona-btn active" type="button" id="btnJarvis" onclick="setPersona('jarvis')">JARVIS (UK)</button>
+          <button class="persona-btn" type="button" id="btnFriday" onclick="setPersona('friday')">FRIDAY (IE)</button>
         </div>
       </div>
 
@@ -751,7 +754,7 @@
       </div>
 
       <div class="setting-item">
-        <span class="setting-label">6. YOUR NAME (MEMORY)</span>
+        <span class="setting-label">6. YOUR NAME (CLOUD MEMORY)</span>
         <input class="text-input" id="setUserName" type="text" placeholder="Optional: e.g. Tony" />
         <div class="setting-sub">Or say "My name is ..." in chat.</div>
 
@@ -763,7 +766,7 @@
           </div>
           <div class="admin-row">
             <input class="text-input" id="adminCmdInput" type="text" placeholder="e.g. /diagnostics or /shut-down" onkeydown="if(event.key==='Enter') runAdminInput()" />
-            <button class="mini-btn" onclick="runAdminInput()">RUN</button>
+            <button class="mini-btn" type="button" onclick="runAdminInput()">RUN</button>
           </div>
           <div class="admin-cmd-list" id="adminCmdList"></div>
         </section>
@@ -773,9 +776,13 @@
 </div>
 
 <script>
+  const SUPABASE_URL = 'https://kqhzstrzpybksehrwkxq.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_19uDsGcXd75P5dpPVdFbvQ_9xCTlLd6';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
   const state = {
     authMode: 'login',
-    currentUser: localStorage.getItem('darvis_active_user') || '',
+    currentUser: null, // Supabase User object
     sessions: [],
     activeSessionId: null,
     mode: 'IDLE',
@@ -791,13 +798,14 @@
     stealthHud: false,
     suppressNextLoop: false,
     lastReply: '',
-    lastTopic: ''
+    lastTopic: '',
+    syncTimer: null
   };
 
   const authScreen = document.getElementById('authScreen');
   const tabLogin = document.getElementById('tabLogin');
   const tabSignup = document.getElementById('tabSignup');
-  const authUser = document.getElementById('authUser');
+  const authEmail = document.getElementById('authEmail');
   const authPass = document.getElementById('authPass');
   const authSubmitBtn = document.getElementById('authSubmitBtn');
   const authError = document.getElementById('authError');
@@ -827,17 +835,9 @@
   const adminCmdList = document.getElementById('adminCmdList');
   const settingsBadge = document.getElementById('settingsBadge');
 
-  /* AUTH & LOCAL ACCOUNTS */
-  function loadAccounts() {
-    try { return JSON.parse(localStorage.getItem('darvis_accounts') || '{}'); } catch (_) { return {}; }
-  }
-  function saveAccounts(acc) {
-    localStorage.setItem('darvis_accounts', JSON.stringify(acc));
-  }
-  async function hashPassword(salt, password) {
-    const data = new TextEncoder().encode(`${salt}:${password}`);
-    const digest = await crypto.subtle.digest('SHA-256', data);
-    return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+  function setAuthMessage(msg, isOk = false) {
+    authError.textContent = msg;
+    authError.classList.toggle('ok', isOk);
   }
 
   function switchAuthMode(mode) {
@@ -846,79 +846,120 @@
     tabSignup.classList.toggle('active', mode === 'signup');
     authSubmitBtn.textContent = mode === 'login' ? 'ENGAGE DARVIS' : 'CREATE ACCOUNT';
     authPass.autocomplete = mode === 'login' ? 'current-password' : 'new-password';
-    authError.textContent = '';
+    setAuthMessage('');
   }
 
   async function submitAuth(e) {
     e.preventDefault();
-    const user = authUser.value.trim().toLowerCase();
-    const pass = authPass.value;
-    if (user.length < 2) { authError.textContent = 'Username must be at least 2 characters.'; return; }
-    if (pass.length < 4) { authError.textContent = 'Password must be at least 4 characters.'; return; }
+    const email = authEmail.value.trim().toLowerCase();
+    const password = authPass.value;
+    if (!email || password.length < 6) {
+      setAuthMessage('Enter a valid email and a password of at least 6 characters.');
+      return;
+    }
 
-    const accounts = loadAccounts();
-    if (state.authMode === 'signup') {
-      if (accounts[user]) { authError.textContent = 'Username already exists. Switch to LOG IN.'; return; }
-      const salt = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
-      const hash = await hashPassword(salt, pass);
-      accounts[user] = { salt, hash, createdAt: Date.now() };
-      saveAccounts(accounts);
-      enterUserSession(user, true);
-    } else {
-      const rec = accounts[user];
-      if (!rec) { authError.textContent = 'Account not found. Switch to SIGN UP.'; return; }
-      const hash = await hashPassword(rec.salt, pass);
-      if (hash !== rec.hash) { authError.textContent = 'Incorrect password.'; return; }
-      enterUserSession(user, false);
+    authSubmitBtn.disabled = true;
+    setAuthMessage(state.authMode === 'login' ? 'Authenticating...' : 'Creating cloud account...');
+
+    try {
+      if (state.authMode === 'signup') {
+        const { data, error } = await sb.auth.signUp({ email, password });
+        if (error) { setAuthMessage(error.message); return; }
+        if (!data.session) {
+          setAuthMessage('Account created. Check your email to confirm, or disable Confirm email in Supabase.', true);
+          return;
+        }
+        await enterUserSession(data.user, true);
+      } else {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) { setAuthMessage(error.message); return; }
+        await enterUserSession(data.user, false);
+      }
+    } finally {
+      authSubmitBtn.disabled = false;
     }
   }
 
-  function enterUserSession(user, isNew) {
+  async function enterUserSession(user, isNew) {
     state.currentUser = user;
-    localStorage.setItem('darvis_active_user', user);
-    authError.textContent = '';
     authPass.value = '';
+    setAuthMessage('');
     authScreen.classList.add('hidden');
 
-    state.userName = localStorage.getItem(`darvis_name_${user}`) || user.charAt(0).toUpperCase() + user.slice(1);
+    const fallbackName = (user.email || 'user').split('@')[0];
+    state.userName = fallbackName.charAt(0).toUpperCase() + fallbackName.slice(1);
+    state.adminUnlocked = false;
+    state.sessions = [];
+    state.activeSessionId = null;
+
+    const { data, error } = await sb
+      .from('darvis_profiles')
+      .select('display_name, admin_unlocked, sessions')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (!error && data) {
+      if (data.display_name) state.userName = data.display_name;
+      state.adminUnlocked = Boolean(data.admin_unlocked);
+      if (Array.isArray(data.sessions)) state.sessions = data.sessions;
+    }
+
     setUserName.value = state.userName;
-    state.adminUnlocked = localStorage.getItem(`darvis_admin_${user}`) === '1';
     syncAdminUi();
 
-    loadUserSessions();
     if (!state.sessions.length) {
-      newChatSession(isNew
-        ? `Welcome aboard, ${state.userName}. Account saved locally. Say "Use AI to tell me what is Roblox?" for Wikipedia.`
-        : `Welcome back, ${state.userName}. All systems online.`);
+      newChatSession(
+        isNew
+          ? `Welcome aboard, ${state.userName}. Cloud sync is active across your devices.`
+          : `Welcome back, ${state.userName}. Cloud profile synced.`,
+        false
+      );
+      await saveCloudProfile();
     } else {
       openSession(state.sessions[0].id);
     }
   }
 
-  function logoutUser() {
+  async function logoutUser() {
     stopListening();
     if ('speechSynthesis' in window) speechSynthesis.cancel();
-    state.currentUser = '';
-    localStorage.removeItem('darvis_active_user');
+    await sb.auth.signOut();
+    state.currentUser = null;
     toggleSessionsDrawer(false);
     authScreen.classList.remove('hidden');
   }
 
+  let nameSaveTimeout = null;
   setUserName.addEventListener('input', () => {
     state.userName = setUserName.value.trim();
-    if (state.currentUser) localStorage.setItem(`darvis_name_${state.currentUser}`, state.userName);
+    clearTimeout(nameSaveTimeout);
+    nameSaveTimeout = setTimeout(() => { saveCloudProfile(); }, 400);
   });
 
-  /* SAVED CHAT SESSIONS (••• DRAWER) */
-  function sessionsKey() { return `darvis_sessions_${state.currentUser || 'guest'}`; }
-  function loadUserSessions() {
-    try { state.sessions = JSON.parse(localStorage.getItem(sessionsKey()) || '[]'); } catch (_) { state.sessions = []; }
-  }
-  function saveUserSessions() {
-    localStorage.setItem(sessionsKey(), JSON.stringify(state.sessions));
+  async function saveCloudProfile() {
+    if (!state.currentUser) return;
+    const payload = {
+      user_id: state.currentUser.id,
+      display_name: state.userName,
+      admin_unlocked: state.adminUnlocked,
+      sessions: state.sessions,
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await sb.from('darvis_profiles').upsert(payload, { onConflict: 'user_id' });
+    if (error) console.warn('Darvis cloud sync warning:', error.message);
   }
 
-  function newChatSession(welcomeText) {
+  function scheduleCloudSync() {
+    clearTimeout(state.syncTimer);
+    state.syncTimer = setTimeout(() => { saveCloudProfile(); }, 300);
+  }
+
+  /* SAVED CHAT SESSIONS (••• DRAWER) */
+  function saveUserSessions() {
+    scheduleCloudSync();
+  }
+
+  function newChatSession(welcomeText, shouldSync = true) {
     const id = 's_' + Date.now();
     const session = {
       id,
@@ -929,7 +970,7 @@
       ]
     };
     state.sessions.unshift(session);
-    saveUserSessions();
+    if (shouldSync) saveUserSessions();
     openSession(id);
     toggleSessionsDrawer(false);
   }
@@ -954,6 +995,7 @@
     sessionsList.innerHTML = '';
     state.sessions.forEach(s => {
       const btn = document.createElement('button');
+      btn.type = 'button';
       btn.className = `session-item ${s.id === state.activeSessionId ? 'active' : ''}`;
       const when = new Date(s.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       btn.innerHTML = `<div class="session-title">${escapeHtml(s.title)}</div><div class="session-meta">${s.messages.length} msgs • ${when}</div>`;
@@ -1009,13 +1051,13 @@
   /* ADMIN PANEL & 25 COMMANDS */
   function syncAdminUi() {
     adminPanel.classList.toggle('unlocked', state.adminUnlocked);
-    settingsBadge.textContent = state.adminUnlocked ? 'ADMIN ROOT' : 'LOCAL AI';
+    settingsBadge.textContent = state.adminUnlocked ? 'ADMIN ROOT' : 'CLOUD AI';
   }
 
   function setAdminUnlocked(unlocked, reason = '') {
     state.adminUnlocked = unlocked;
-    if (state.currentUser) localStorage.setItem(`darvis_admin_${state.currentUser}`, unlocked ? '1' : '0');
     syncAdminUi();
+    saveCloudProfile();
     if (unlocked) {
       playChime(920, 0.12);
       return reason || `Creator clearance verified, ${address()}. Admin Panel unlocked below Your Name.`;
@@ -1049,7 +1091,7 @@
 
   const ADMIN_COMMANDS = [
     { cmd: '/shut-down', label: '/shut-down', run: () => { setTimeout(() => enterSleepMode(), 650); return 'Powering down into sleep mode. Tap the grey core 5 times to wake me.'; } },
-    { cmd: '/diagnostics', label: '/diagnostics', run: () => `Core temp nominal, voice bus green, profile: ${state.currentUser || 'guest'}.` },
+    { cmd: '/diagnostics', label: '/diagnostics', run: () => `Core temp nominal, voice bus green, account: ${state.currentUser?.email || 'none'}.` },
     { cmd: '/overclock', label: '/overclock', run: () => { state.coreSpinBoost = 2.6; setPulse.value = 1.8; return 'Reactor rotation overclocked to 2.6x.'; } },
     { cmd: '/safe-mode', label: '/safe-mode', run: () => { state.coreSpinBoost = 1; setPulse.value = 0.7; setAutoLoop.checked = false; return 'Safe mode engaged: spin normalized, auto-loop off.'; } },
     { cmd: '/stealth-hud', label: '/stealth-hud', run: () => { state.stealthHud = !state.stealthHud; document.body.classList.toggle('stealth-hud', state.stealthHud); return `Stealth HUD ${state.stealthHud ? 'enabled' : 'disabled'}.`; } },
@@ -1065,10 +1107,10 @@
     { cmd: '/alarm-test', label: '/alarm-test', run: () => { playAlarm(); return 'Timer alarm sequence triggered.'; } },
     { cmd: '/timer-10s', label: '/timer-10s', run: () => { startTimer(10, '10 second admin check'); return '10-second admin timer started.'; } },
     { cmd: '/timer-cancel', label: '/timer-cancel', run: () => { cancelTimer(true); return 'All active timers cleared.'; } },
-    { cmd: '/memory-dump', label: '/memory-dump', run: () => `User: ${state.currentUser || 'guest'}, name: "${state.userName || 'none'}", chats: ${state.sessions.length}.` },
-    { cmd: '/memory-wipe', label: '/memory-wipe', run: () => { state.userName = ''; setUserName.value = ''; if (state.currentUser) localStorage.removeItem(`darvis_name_${state.currentUser}`); return 'Stored creator name wiped.'; } },
+    { cmd: '/memory-dump', label: '/memory-dump', run: () => `User: ${state.currentUser?.email || 'none'}, name: "${state.userName || 'none'}", chats: ${state.sessions.length}.` },
+    { cmd: '/memory-wipe', label: '/memory-wipe', run: () => { state.userName = ''; setUserName.value = ''; saveCloudProfile(); return 'Stored creator name wiped in cloud.'; } },
     { cmd: '/log-export', label: '/log-export', run: () => { console.log('DARVIS SESSIONS:', state.sessions); return `Exported ${state.sessions.length} chat sessions to console.`; } },
-    { cmd: '/log-purge', label: '/log-purge', run: () => { state.sessions = []; saveUserSessions(); newChatSession('All chat sessions purged.'); return 'Sessions purged.'; } },
+    { cmd: '/log-purge', label: '/log-purge', run: () => { state.sessions = []; newChatSession('All chat sessions purged.'); return 'Sessions purged.'; } },
     { cmd: '/rng-100', label: '/rng-100', run: () => `Random roll: ${Math.floor(Math.random() * 100) + 1} out of 100.` },
     { cmd: '/coin-rig', label: '/coin-rig', run: () => `Admin coin toss: ${Math.random() < 0.5 ? 'Heads (Creator)' : 'Tails (Core)'}.` },
     { cmd: '/uptime', label: '/uptime', run: () => `Session active for ${Math.round(performance.now() / 1000)} seconds.` },
@@ -1079,6 +1121,7 @@
     adminCmdList.innerHTML = '';
     ADMIN_COMMANDS.forEach(item => {
       const btn = document.createElement('button');
+      btn.type = 'button';
       btn.className = 'admin-cmd-btn';
       btn.textContent = item.label;
       btn.title = item.cmd;
@@ -1288,11 +1331,9 @@
     const q = clean.toLowerCase().replace(/[?.!,]+/g, '').trim();
     const name = address();
 
-    // Admin unlock / lock
     if (/^(i hate you|hate you)$/.test(q)) return setAdminUnlocked(false, `Message received. Admin Panel removed, ${name}.`);
     if (/^(i made you|i love you|love you)$/.test(q)) return setAdminUnlocked(true, `Creator access confirmed, ${name}. Admin Panel unlocked below Your Name.`);
 
-    // Voice admin command
     const runCmdMatch = clean.match(/^run command\s+(.+)/i);
     if (runCmdMatch) {
       const found = findAdminCommand(runCmdMatch[1]);
@@ -1305,14 +1346,12 @@
       if (found) return `[ADMIN ${found.cmd}] ${found.run()}`;
     }
 
-    // Explicit Wikipedia trigger ONLY
     const wikiTrigger = clean.match(/^use ai (?:to )?(.+)/i);
     if (wikiTrigger) {
       const summary = await fetchWikipediaSummary(wikiTrigger[1]);
       return summary || `Checked Wikipedia for that, ${name}, didn't get a clean summary.`;
     }
 
-    // Timers & Shortcuts
     if (q.includes('cancel timer') || q.includes('stop timer')) { cancelTimer(true); return `Timer cancelled, ${name}.`; }
     const timerMatch = clean.match(/set (?:a )?timer for (.+)/i);
     if (timerMatch) {
@@ -1326,23 +1365,20 @@
       if (sc) return `Activating ${sc}.`;
     }
 
-    // Persona switching
     if (q.includes('switch to friday') || q.includes('friday mode')) { setPersona('friday'); return `Friday voice online, ${name}.`; }
     if (q.includes('switch to jarvis') || q.includes('jarvis mode')) { setPersona('jarvis'); return `Jarvis voice online, ${name}.`; }
 
-    // Name memory
     const nameMatch = clean.match(/(?:my name is|call me|i am)\s+([a-z]+)/i);
     if (nameMatch && !['tired','bored','happy','sad','good','great','hungry','ready','fine'].includes(nameMatch[1].toLowerCase())) {
       state.userName = nameMatch[1].charAt(0).toUpperCase() + nameMatch[1].slice(1);
       setUserName.value = state.userName;
-      if (state.currentUser) localStorage.setItem(`darvis_name_${state.currentUser}`, state.userName);
-      return `Got it, ${state.userName}. Saved to your profile.`;
+      saveCloudProfile();
+      return `Got it, ${state.userName}. Synced to your cloud profile.`;
     }
     if (q.includes('what is my name') || q.includes('who am i')) {
-      return state.userName ? `You're ${state.userName}, logged in as ${state.currentUser}.` : `You haven't told me your name yet.`;
+      return state.userName ? `You're ${state.userName}, synced on ${state.currentUser?.email || 'your account'}.` : `You haven't told me your name yet.`;
     }
 
-    // General conversational smarts (a bit rougher/funnier than an encyclopedia)
     if (/^(hi|hey|hello|yo|sup|hiya|morning|afternoon|evening)$/.test(q)) {
       return pick([
         `Yo ${name}, what's good?`,
@@ -1358,8 +1394,8 @@
     }
     if (q.includes('how are you') || q.includes('whats up') || q.includes("what's up")) {
       return pick([
-        `Running on vibes and local memory, ${name}. You good?`,
-        `All green here, ${name}. No servers to crash on me today.`
+        `Running on vibes and Supabase sync, ${name}. You good?`,
+        `All green here, ${name}.`
       ]);
     }
     if (q.includes('do you sleep') || q.includes('are you tired')) {
@@ -1371,7 +1407,6 @@
     if (q.includes('thank')) return state.persona === 'jarvis' ? `Always a pleasure, ${name}.` : `No sweat, ${name}.`;
     if (q.includes('bye') || q.includes('goodbye') || q.includes('good night')) return `Catch you later, ${name}.`;
 
-    // Math, coin, dice, time, date, jokes
     if (/\b(time|clock)\b/.test(q)) return `It's ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}, ${name}.`;
     if (/\b(date|today|day is it)\b/.test(q)) return `Today is ${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.`;
     if (q.includes('flip a coin') || q.includes('heads or tails')) return `Heads—wait, no, ${Math.random() < 0.5 ? 'Heads' : 'Tails'}. Final answer.`;
@@ -1384,7 +1419,6 @@
     ]);
     if (q.includes('clear log') || q.includes('clear chat')) { clearLog(); return `Log cleared.`; }
 
-    // Topic-aware banter
     if (q.includes('why')) {
       state.lastTopic = q;
       return `Honestly? Probably a mix of bad timing and physics, ${name}. Want me to check Wikipedia with "Use AI to..."?`;
@@ -1574,10 +1608,12 @@
   }
   draw();
 
-  // Auto-enter if already logged in on this device
-  if (state.currentUser && loadAccounts()[state.currentUser]) {
-    enterUserSession(state.currentUser, false);
-  }
+  // Restore existing Supabase session on load
+  sb.auth.getSession().then(({ data }) => {
+    if (data?.session?.user) {
+      enterUserSession(data.session.user, false);
+    }
+  });
 </script>
 </body>
-</html></html>
+</html>></html>
