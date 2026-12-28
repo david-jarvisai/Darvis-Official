@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Darvis // Autonomous Neural Interface</title>
+<title>Darvis // Local Conversational AI</title>
 <style>
   :root {
     --bg-deep: #02060d;
@@ -50,7 +50,7 @@
     z-index: 1;
     height: 100dvh;
     display: grid;
-    grid-template-columns: 300px 1fr 320px;
+    grid-template-columns: 300px 1fr 310px;
     gap: 14px;
     padding: 14px;
   }
@@ -232,11 +232,7 @@
     transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
   }
 
-  .talk-btn:hover {
-    transform: scale(1.06);
-    box-shadow: 0 0 42px rgba(255, 34, 51, 0.75);
-  }
-
+  .talk-btn:hover { transform: scale(1.06); box-shadow: 0 0 42px rgba(255, 34, 51, 0.75); }
   .talk-btn.listening {
     background: var(--core-red);
     color: #090102;
@@ -328,11 +324,7 @@
     background: var(--jarvis-blue);
   }
 
-  input[type="range"] {
-    width: 100%;
-    accent-color: var(--jarvis-blue);
-    cursor: pointer;
-  }
+  input[type="range"] { width: 100%; accent-color: var(--jarvis-blue); cursor: pointer; }
 
   select, .text-input {
     width: 100%;
@@ -346,11 +338,7 @@
     outline: none;
   }
 
-  .val-badge {
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    color: #fff;
-  }
+  .val-badge { font-family: var(--font-mono); font-size: 0.68rem; color: #fff; }
 
   .persona-toggle {
     display: grid;
@@ -395,8 +383,8 @@
     </div>
     <div class="panel-body chat-log" id="chatLog">
       <div class="msg ai">
-        <div class="msg-meta">DARVIS // ONLINE</div>
-        Systems ready, sir. Say hello, ask a question, set a timer, or say "Activate [Shortcut Name]".
+        <div class="msg-meta">DARVIS // LOCAL BRAIN</div>
+        Online and ready, sir. No API keys, no Wikipedia lectures—just natural conversation, timers, math, jokes, and shortcuts.
       </div>
     </div>
   </aside>
@@ -415,15 +403,15 @@
 
       <button class="talk-btn" id="talkBtn" onclick="toggleListening()" aria-label="Speak to Darvis">🎙</button>
       <div class="live-transcript" id="liveTranscript">Tap the red core to speak.</div>
-      <div class="talk-hint" id="talkHint">FULL TALK MODE • NEURAL TTS + FALLBACK</div>
+      <div class="talk-hint" id="talkHint">LOCAL CONVERSATIONAL BRAIN ACTIVE</div>
     </div>
   </main>
 
-  <!-- RIGHT PANEL: 7 SETTINGS -->
+  <!-- RIGHT PANEL: SETTINGS -->
   <aside class="panel">
     <div class="panel-header">
       <span>SETTINGS</span>
-      <span>7 MODULES</span>
+      <span>LOCAL AI</span>
     </div>
     <div class="panel-body">
       <div class="setting-item">
@@ -449,7 +437,7 @@
 
       <div class="setting-item">
         <div class="setting-row">
-          <span class="setting-label" style="margin:0;">3. RATE &amp; PITCH</span>
+          <span class="setting-label" style="margin:0;">3. SPEECH RATE &amp; PITCH</span>
           <span class="val-badge" id="rateVal">1.02x / 0.94</span>
         </div>
         <input type="range" id="setRate" min="0.7" max="1.4" step="0.02" value="1.02" oninput="updateRatePitchLabel()" />
@@ -457,7 +445,7 @@
       </div>
 
       <div class="setting-item">
-        <span class="setting-label">4. FALLBACK VOICE</span>
+        <span class="setting-label">4. VOICE PROFILE</span>
         <select id="setVoice"></select>
       </div>
 
@@ -473,17 +461,9 @@
       </div>
 
       <div class="setting-item">
-        <span class="setting-label">6. NEURAL VOICE API (ELEVENLABS)</span>
-        <input class="text-input" id="setTtsKey" type="password" placeholder="[ELEVENLABS_API_KEY]" style="margin-bottom:6px;" />
-        <input class="text-input" id="setVoiceId" type="text" placeholder="[VOICE_ID]" style="margin-bottom:6px;" />
-        <input class="text-input" id="setTtsModel" type="text" value="eleven_multilingual_v2" />
-        <div class="setting-sub">Uses neural TTS when set; falls back to browser voice.</div>
-      </div>
-
-      <div class="setting-item">
-        <span class="setting-label">7. CHAT LLM API (OPTIONAL)</span>
-        <input class="text-input" id="setEndpoint" type="text" placeholder="[ENDPOINT]" style="margin-bottom:6px;" />
-        <input class="text-input" id="setApiKey" type="password" placeholder="[API_KEY]" />
+        <span class="setting-label">6. YOUR NAME (MEMORY)</span>
+        <input class="text-input" id="setUserName" type="text" placeholder="Optional: e.g. Tony" />
+        <div class="setting-sub">Or say "My name is ..." in chat.</div>
       </div>
     </div>
   </aside>
@@ -496,7 +476,8 @@
     isListening: false,
     timerInterval: null,
     timerEnd: null,
-    activeAudio: null
+    userName: localStorage.getItem('darvis_user_name') || '',
+    lastReply: ''
   };
 
   const chatLog = document.getElementById('chatLog');
@@ -506,7 +487,6 @@
   const talkHint = document.getElementById('talkHint');
   const timerPill = document.getElementById('timerPill');
   const timerDisplay = document.getElementById('timerDisplay');
-
   const btnJarvis = document.getElementById('btnJarvis');
   const btnFriday = document.getElementById('btnFriday');
   const setAutoLoop = document.getElementById('setAutoLoop');
@@ -516,11 +496,27 @@
   const setVoice = document.getElementById('setVoice');
   const setChime = document.getElementById('setChime');
   const setPulse = document.getElementById('setPulse');
-  const setTtsKey = document.getElementById('setTtsKey');
-  const setVoiceId = document.getElementById('setVoiceId');
-  const setTtsModel = document.getElementById('setTtsModel');
-  const setEndpoint = document.getElementById('setEndpoint');
-  const setApiKey = document.getElementById('setApiKey');
+  const setUserName = document.getElementById('setUserName');
+
+  if (state.userName) setUserName.value = state.userName;
+  setUserName.addEventListener('input', () => {
+    state.userName = setUserName.value.trim();
+    localStorage.setItem('darvis_user_name', state.userName);
+  });
+
+  function pick(arr) {
+    let choice = arr[Math.floor(Math.random() * arr.length)];
+    if (arr.length > 1 && choice === state.lastReply) {
+      choice = arr[(arr.indexOf(choice) + 1) % arr.length];
+    }
+    state.lastReply = choice;
+    return choice;
+  }
+
+  function address() {
+    if (state.userName) return state.userName;
+    return state.persona === 'jarvis' ? 'sir' : 'boss';
+  }
 
   function updateRatePitchLabel() {
     rateVal.textContent = `${Number(setRate.value).toFixed(2)}x / ${Number(setPitch.value).toFixed(2)}`;
@@ -531,20 +527,16 @@
     btnJarvis.classList.toggle('active', p === 'jarvis');
     btnFriday.classList.toggle('active', p === 'friday');
     if (p === 'jarvis') {
-      setRate.value = 1.02;
-      setPitch.value = 0.94;
+      setRate.value = 1.02; setPitch.value = 0.94;
     } else {
-      setRate.value = 1.05;
-      setPitch.value = 1.04;
+      setRate.value = 1.05; setPitch.value = 1.04;
     }
     updateRatePitchLabel();
     populateVoices();
     const msg = p === 'jarvis'
-      ? 'Jarvis persona engaged, sir. Standing by.'
-      : 'Friday persona online, boss. Ready.';
-    addLog('ai', msg);
-    liveTranscript.textContent = msg;
-    speak(msg);
+      ? `Jarvis persona engaged, ${address()}. All systems at your command.`
+      : `Friday persona online, ${address()}. What are we getting into?`;
+    respond(msg);
   }
 
   function populateVoices() {
@@ -555,8 +547,7 @@
       ? [/daniel/i, /arthur/i, /oliver/i, /george/i, /ryan/i, /en-gb/i]
       : [/moira/i, /emily/i, /siobhan/i, /en-ie/i, /serena/i, /kate/i, /en-gb/i];
 
-    let bestIndex = 0;
-    let bestScore = -1;
+    let bestIndex = 0, bestScore = -1;
     voices.forEach((v, idx) => {
       const opt = document.createElement('option');
       opt.value = v.name;
@@ -583,14 +574,11 @@
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
+      osc.type = 'sine'; osc.frequency.value = freq;
       gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + duration);
     } catch (_) {}
   }
 
@@ -606,7 +594,7 @@
     talkBtn.classList.toggle('listening', m === 'LISTENING');
     talkHint.textContent =
       m === 'LISTENING' ? 'LISTENING... SPEAK NOW' :
-      m === 'THINKING' ? 'PROCESSING...' :
+      m === 'THINKING' ? 'THINKING...' :
       m === 'SPEAKING' ? 'DARVIS IS SPEAKING...' :
       'TAP THE RED CORE TO SPEAK';
   }
@@ -619,24 +607,23 @@
     meta.textContent = role === 'user' ? 'YOU' : 'DARVIS';
     const body = document.createElement('div');
     body.textContent = text;
-    div.appendChild(meta);
-    div.appendChild(body);
+    div.appendChild(meta); div.appendChild(body);
     chatLog.appendChild(div);
     chatLog.scrollTop = chatLog.scrollHeight;
   }
 
   function clearLog() {
     chatLog.innerHTML = '';
-    addLog('ai', 'Chat log cleared. Standing by.');
+    addLog('ai', `Chat log cleared. Standing by, ${address()}.`);
   }
 
-  /* Timers & Shortcuts */
+  /* Timers & Apple Shortcuts */
   function parseDurationToSeconds(text) {
-    const normalized = text.toLowerCase();
+    const n = text.toLowerCase();
     let total = 0;
-    const hr = normalized.match(/(\d+(?:\.\d+)?)\s*(?:hour|hours|hr|hrs)/);
-    const min = normalized.match(/(\d+(?:\.\d+)?)\s*(?:minute|minutes|min|mins)/);
-    const sec = normalized.match(/(\d+(?:\.\d+)?)\s*(?:second|seconds|sec|secs)/);
+    const hr = n.match(/(\d+(?:\.\d+)?)\s*(?:hour|hours|hr|hrs)/);
+    const min = n.match(/(\d+(?:\.\d+)?)\s*(?:minute|minutes|min|mins)/);
+    const sec = n.match(/(\d+(?:\.\d+)?)\s*(?:second|seconds|sec|secs)/);
     if (hr) total += parseFloat(hr[1]) * 3600;
     if (min) total += parseFloat(min[1]) * 60;
     if (sec) total += parseFloat(sec[1]);
@@ -661,14 +648,10 @@
       const left = Math.max(0, Math.ceil((state.timerEnd - Date.now()) / 1000));
       timerDisplay.textContent = formatRemaining(left);
       if (left <= 0) {
-        clearInterval(state.timerInterval);
-        state.timerInterval = null;
+        clearInterval(state.timerInterval); state.timerInterval = null;
         timerPill.classList.remove('active');
         playAlarm();
-        const doneMsg = `Timer complete: ${label}.`;
-        addLog('ai', doneMsg);
-        liveTranscript.textContent = doneMsg;
-        speak(doneMsg);
+        respond(`Timer complete: ${label}, ${address()}.`);
       }
     }, 500);
   }
@@ -677,12 +660,7 @@
     if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
     state.timerEnd = null;
     timerPill.classList.remove('active');
-    if (!silent) {
-      const msg = 'Active timer cancelled.';
-      addLog('ai', msg);
-      liveTranscript.textContent = msg;
-      speak(msg);
-    }
+    if (!silent) respond(`Active timer cancelled, ${address()}.`);
   }
 
   function runShortcut(name) {
@@ -694,80 +672,165 @@
     return cleanName;
   }
 
-  /* Conversational Replies (checked BEFORE Wikipedia) */
-  function localBrain(input) {
-    const q = input.toLowerCase().replace(/[?.!,]+/g, '').trim();
+  /* Instant Math */
+  function tryMath(input) {
+    const q = input.toLowerCase()
+      .replace(/(what is|what's|calculate|compute|solve)/gi, '')
+      .replace(/times|multiplied by|\bx\b/gi, '*')
+      .replace(/divided by/gi, '/').replace(/plus/gi, '+').replace(/minus/gi, '-').trim();
+    if (/^[\d\s+\-*/().]+$/.test(q) && /\d/.test(q) && /[+\-*/]/.test(q)) {
+      try {
+        const res = Function(`"use strict"; return (${q})`)();
+        if (Number.isFinite(res)) return `That equals ${Number.isInteger(res) ? res : Number(res.toFixed(4))}.`;
+      } catch (_) {}
+    }
+    return null;
+  }
 
-    if (/^(hello|hi|hey|yo|sup|good morning|good afternoon|good evening|hey darvis|hello darvis|hi darvis)$/.test(q)) {
+  /* Rich Local Conversational Brain (No API, No Wikipedia) */
+  function localBrain(raw) {
+    const clean = raw.replace(/^(hey |hi |ok |okay )?darvis[, ]*/i, '').trim();
+    const q = clean.toLowerCase().replace(/[?.!,]+/g, '').trim();
+    const name = address();
+
+    // 1. Timers & Shortcuts
+    if (q.includes('cancel timer') || q.includes('stop timer') || q.includes('clear timer')) {
+      cancelTimer(true);
+      return `Timer cancelled, ${name}.`;
+    }
+    const timerMatch = clean.match(/set (?:a )?timer for (.+)/i);
+    if (timerMatch) {
+      const phrase = timerMatch[1].replace(/[.!?]+$/, '').trim();
+      const secs = parseDurationToSeconds(phrase);
+      if (secs > 0) { startTimer(secs, phrase); return `Timer set for ${phrase}. Countdown started.`; }
+      return `I didn't catch the duration. Try saying "set a timer for 5 minutes."`;
+    }
+    const shortcutMatch = clean.match(/activate (.+)/i);
+    if (shortcutMatch) {
+      const sc = runShortcut(shortcutMatch[1]);
+      if (sc) return `Activating ${sc}.`;
+    }
+
+    // 2. Persona switching
+    if (q.includes('switch to friday') || q.includes('friday mode')) { setPersona('friday'); return null; }
+    if (q.includes('switch to jarvis') || q.includes('jarvis mode')) { setPersona('jarvis'); return null; }
+
+    // 3. Name memory
+    const nameMatch = clean.match(/(?:my name is|call me|i am)\s+([a-z]+)/i);
+    if (nameMatch && !['tired','bored','happy','sad','good','great','hungry','ready'].includes(nameMatch[1].toLowerCase())) {
+      state.userName = nameMatch[1].charAt(0).toUpperCase() + nameMatch[1].slice(1);
+      setUserName.value = state.userName;
+      localStorage.setItem('darvis_user_name', state.userName);
+      return pick([
+        `Pleasure to meet you, ${state.userName}. I'll remember that.`,
+        `Got it, ${state.userName}. Updated in local memory.`
+      ]);
+    }
+    if (q.includes('what is my name') || q.includes('who am i')) {
+      return state.userName
+        ? `You told me to call you ${state.userName}.`
+        : `You haven't given me a name yet. Say "my name is..." and I'll remember it.`;
+    }
+
+    // 4. Greetings & small talk
+    if (/^(hello|hi|hey|yo|sup|hiya|good morning|good afternoon|good evening)$/.test(q)) {
+      return pick(state.persona === 'jarvis'
+        ? [`At your service, ${name}. How may I assist you?`, `Good to hear from you, ${name}. All systems standing by.`, `Hello, ${name}. What are we working on today?`]
+        : [`Hey ${name}! Systems are green. What's the plan?`, `Yo ${name}, I'm awake. What do you need?`, `Right here, ${name}. What's going on?`]);
+    }
+    if (q.includes('how are you') || q.includes('how are things') || q.includes('whats up') || q.includes("what's up")) {
+      return pick([
+        `Running smoothly at 100% capacity, ${name}. How are you doing?`,
+        `All diagnostics are green. Ready for whatever you throw at me, ${name}.`,
+        `Pretty sharp today, thanks for asking. What's on your mind?`
+      ]);
+    }
+    if (q.includes('thank') || q.includes('appreciate it')) {
+      return pick(state.persona === 'jarvis'
+        ? [`Always a pleasure, ${name}.`, `You are quite welcome, ${name}.`, `Happy to assist.`]
+        : [`Anytime, ${name}.`, `No problem at all.`, `Got your back, ${name}.`]);
+    }
+    if (q.includes('bye') || q.includes('goodbye') || q.includes('see you') || q.includes('good night')) {
+      return pick([`Good night, ${name}. I'll be right here when you need me.`, `Standing by, ${name}. Catch you later.`, `Powering down to standby. Take care, ${name}.`]);
+    }
+
+    // 5. Moods & feelings
+    if (/\b(i am|i'm|feeling)\s+(tired|exhausted|sleepy)\b/.test(q)) {
+      return `Sounds like you've earned a break, ${name}. Drink some water and get some rest—I can set a nap timer if you'd like.`;
+    }
+    if (/\b(i am|i'm|feeling)\s+(bored)\b/.test(q)) {
+      return pick([
+        `Want to flip a coin, roll a die, or hear a terrible joke?`,
+        `Ask me to tell you a joke, or test out a math problem to wake the brain up.`
+      ]);
+    }
+    if (/\b(i am|i'm|feeling)\s+(happy|great|good|awesome|excited)\b/.test(q)) {
+      return pick([`Love to hear it, ${name}! Keep that momentum going.`, `That's the spirit, ${name}.`]);
+    }
+    if (/\b(i am|i'm|feeling)\s+(sad|down|stressed|bad|angry)\b/.test(q)) {
+      return `I'm sorry to hear that, ${name}. Take a slow breath—if you want to vent or need a distraction, I'm right here.`;
+    }
+
+    // 6. Identity & capabilities
+    if (q.includes('who are you') || q.includes('what are you') || q.includes('your name')) {
       return state.persona === 'jarvis'
-        ? 'At your service, sir. How may I assist you?'
-        : 'Hey boss. What can I do for you?';
+        ? `I am Darvis, your local voice assistant—inspired by a certain British butler, running right in your browser.`
+        : `I'm Darvis in Friday mode—your tactical browser assistant, ready to chat and run commands.`;
     }
-    if (q.includes('how are you')) {
-      return state.persona === 'jarvis'
-        ? 'All systems operating smoothly, sir. Ready whenever you are.'
-        : 'All green on my end, boss. Ready to roll.';
+    if (q.includes('what can you do') || q === 'help') {
+      return `I can chat with you, remember your name, set timers, trigger Apple Shortcuts, solve math, flip a coin, roll dice, tell jokes, and switch between Jarvis and Friday voices.`;
     }
-    if (q.includes('thank')) {
-      return state.persona === 'jarvis' ? 'Always a pleasure, sir.' : 'Anytime, boss.';
-    }
-    if (q.includes('bye') || q.includes('goodbye') || q.includes('good night')) {
-      return state.persona === 'jarvis' ? 'Good day, sir. Standing by.' : 'Catch you later, boss.';
-    }
+
+    // 7. Time & Date
     if (/\b(time|clock)\b/.test(q)) {
-      return `The current time is ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`;
+      return `It is ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}, ${name}.`;
     }
     if (/\b(date|today|day is it)\b/.test(q)) {
       return `Today is ${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.`;
     }
-    if (q.includes('who are you') || q.includes('your name')) {
-      return state.persona === 'jarvis'
-        ? 'I am Darvis, your voice-activated assistant.'
-        : 'I am Darvis, running Friday mode.';
+
+    // 8. Coin flip & Dice
+    if (q.includes('flip a coin') || q.includes('heads or tails')) {
+      return `I flipped a coin—it landed on ${Math.random() < 0.5 ? 'Heads' : 'Tails'}.`;
     }
-    if (q.includes('joke')) {
-      return 'Why did the programmer quit their job? Because they did not get arrays.';
+    if (q.includes('roll a dice') || q.includes('roll a die') || q.includes('roll dice')) {
+      return `Rolling... you got a ${Math.floor(Math.random() * 6) + 1}.`;
+    }
+
+    // 9. Math
+    const math = tryMath(clean);
+    if (math) return math;
+
+    // 10. Jokes & Banter
+    if (q.includes('joke') || q.includes('make me laugh')) {
+      return pick([
+        `Why do programmers prefer dark mode? Because light attracts bugs.`,
+        `I told my computer I needed a break, and now it won't stop sending me Kit Kat ads.`,
+        `Why did the programmer quit their job? Because they didn't get arrays.`,
+        `There are 10 types of people in the world: those who understand binary, and those who don't.`,
+        `What do you call a fake noodle? An impasta.`
+      ]);
     }
     if (q.includes('clear log') || q.includes('clear chat')) {
       clearLog();
-      return 'Chat log cleared.';
+      return `Log cleared.`;
     }
-    return null;
-  }
 
-  /* Knowledge Helpers */
-  async function fetchWikiAnswer(query) {
-    try {
-      const cleaned = query
-        .replace(/^(darvis|hey darvis)[, ]*/i, '')
-        .replace(/^(who is|who was|what is|what are|what was|tell me about|explain|where is|when was|define)\s+/i, '')
-        .replace(/[?.!]+$/g, '').trim();
-      if (!cleaned) return null;
-      const sRes = await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleaned)}&format=json&origin=*&srlimit=1`);
-      const sData = await sRes.json();
-      const topTitle = sData?.query?.search?.[0]?.title;
-      if (!topTitle) return null;
-      const sumRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topTitle)}`);
-      const sumData = await sumRes.json();
-      if (!sumData?.extract) return null;
-      const sentences = sumData.extract.match(/[^.!?]+[.!?]+/g) || [sumData.extract];
-      return sentences.slice(0, 2).join(' ').trim();
-    } catch (_) { return null; }
-  }
-
-  function tryMath(input) {
-    const q = input.toLowerCase()
-      .replace(/^(darvis[, ]*)/i, '')
-      .replace(/(what is|what's|calculate|compute|solve)/gi, '')
-      .replace(/times|multiplied by|x/gi, '*')
-      .replace(/divided by/gi, '/').replace(/plus/gi, '+').replace(/minus/gi, '-').trim();
-    if (/^[\d\s+\-*/().]+$/.test(q) && /[\d]/.test(q) && /[+\-*/]/.test(q)) {
-      try {
-        const res = Function(`"use strict"; return (${q})`)();
-        if (Number.isFinite(res)) return `That comes out to ${Number.isInteger(res) ? res : Number(res.toFixed(4))}.`;
-      } catch (_) {}
+    // 11. Smart conversational fallback (never repeats the exact same robotic line)
+    if (clean.endsWith('?') || /^(can|do|did|will|would|should|is|are|why|how|what|when|where)\b/i.test(clean)) {
+      return pick([
+        `Interesting question, ${name}. I'm running purely offline right now, so I don't have the full internet—what's your take on it?`,
+        `Good one. Without a live web link, I'm going off instinct here—tell me a bit more about what you're thinking.`,
+        `I hear you, ${name}. I don't have the exact fact stored locally, though I'm great with math, timers, and bouncing ideas around.`
+      ]);
     }
-    return null;
+
+    return pick([
+      `Got you, ${name}. Tell me more about that.`,
+      `Makes sense, ${name}. Anything you'd like me to do—like set a timer or flip a coin on it?`,
+      `I'm listening, ${name}. Keep going.`,
+      `Noted, ${name}. What's the next move?`
+    ]);
   }
 
   /* Speech Recognition */
@@ -805,7 +868,7 @@
   }
 
   async function startListening() {
-    stopSpeech();
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
     const ok = await ensureMicAccess();
     if (!ok || !SpeechRecognition) return;
     try { recognition = createRecognition(); recognition.start(); } catch (_) {}
@@ -825,69 +888,13 @@
     if (state.isListening) { stopListening(); setMode('IDLE'); } else { startListening(); }
   }
 
-  /* Intelligence Pipeline */
-  async function handleUserSpeech(text) {
+  function handleUserSpeech(text) {
     addLog('user', text);
     setMode('THINKING');
-
-    const q = text.toLowerCase().trim();
-    if (q.includes('cancel timer') || q.includes('stop timer') || q.includes('clear timer')) {
-      cancelTimer(true);
-      return respond('Timer cancelled.');
-    }
-    const timerMatch = text.match(/(?:darvis[, ]+)?set (?:a )?timer for (.+)/i);
-    if (timerMatch) {
-      const phrase = timerMatch[1].replace(/[.!?]+$/, '').trim();
-      const secs = parseDurationToSeconds(phrase);
-      if (secs > 0) { startTimer(secs, phrase); return respond(`Timer set for ${phrase}.`); }
-    }
-    const shortcutMatch = text.match(/(?:darvis[, ]+)?activate (.+)/i);
-    if (shortcutMatch) {
-      const name = runShortcut(shortcutMatch[1]);
-      if (name) return respond(`Activating ${name}.`);
-    }
-    if (q.includes('switch to friday')) { setPersona('friday'); return; }
-    if (q.includes('switch to jarvis')) { setPersona('jarvis'); return; }
-
-    // 1. Check conversational replies FIRST (so "hello" stays natural!)
-    const quick = localBrain(text);
-    if (quick) return respond(quick);
-
-    // 2. Check instant math
-    const mathReply = tryMath(text);
-    if (mathReply) return respond(mathReply);
-
-    // 3. Optional external LLM API
-    const ep = setEndpoint.value.trim();
-    const key = setApiKey.value.trim();
-    if (ep && key && !ep.includes('[ENDPOINT]') && !key.includes('[API_KEY]')) {
-      try {
-        const sysPrompt = state.persona === 'jarvis'
-          ? 'You are Darvis, a composed British butler AI. Respond concisely (1-2 sentences) for voice.'
-          : 'You are Darvis in Friday mode, a sharp Irish tactical AI. Respond concisely (1-2 sentences) for voice.';
-        const res = await fetch(ep, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
-          body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'system', content: sysPrompt }, { role: 'user', content: text }] })
-        });
-        const data = await res.json();
-        const apiReply = data.choices?.[0]?.message?.content?.trim();
-        if (apiReply) return respond(apiReply);
-      } catch (_) {}
-    }
-
-    // 4. Only search Wikipedia if it actually looks like a knowledge question
-    const looksLikeQuestion = /^(who|what|where|when|why|how|tell me about|explain|define)\b/i.test(text);
-    if (looksLikeQuestion) {
-      const wikiReply = await fetchWikiAnswer(text);
-      if (wikiReply) return respond(wikiReply);
-    }
-
-    return respond(
-      state.persona === 'jarvis'
-        ? 'I am here, sir. Ask me a question, set a timer, or activate a shortcut.'
-        : 'Got you, boss. Ask me something, set a timer, or activate a shortcut.'
-    );
+    setTimeout(() => {
+      const reply = localBrain(text);
+      if (reply) respond(reply);
+    }, 250);
   }
 
   function respond(reply) {
@@ -896,60 +903,9 @@
     speak(reply);
   }
 
-  function stopSpeech() {
-    if (state.activeAudio) {
-      try { state.activeAudio.pause(); } catch (_) {}
-      state.activeAudio = null;
-    }
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
-  }
-
-  async function speak(text) {
-    stopSpeech();
-    const ttsKey = setTtsKey.value.trim();
-    const voiceId = setVoiceId.value.trim();
-    const modelId = setTtsModel.value.trim() || 'eleven_multilingual_v2';
-
-    if (ttsKey && voiceId && !ttsKey.includes('[ELEVENLABS_API_KEY]') && !voiceId.includes('[VOICE_ID]')) {
-      try {
-        setMode('SPEAKING');
-        playChime(520, 0.06);
-        const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'xi-api-key': ttsKey
-          },
-          body: JSON.stringify({
-            text,
-            model_id: modelId,
-            voice_settings: { stability: 0.65, similarity_boost: 0.85 }
-          })
-        });
-        if (!res.ok) throw new Error('TTS request failed');
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const audio = new Audio(url);
-        state.activeAudio = audio;
-        audio.onended = () => {
-          URL.revokeObjectURL(url);
-          state.activeAudio = null;
-          setMode('IDLE');
-          if (setAutoLoop.checked) setTimeout(() => startListening(), 400);
-        };
-        audio.onerror = () => { URL.revokeObjectURL(url); fallbackBrowserSpeak(text); };
-        await audio.play();
-        return;
-      } catch (_) {
-        fallbackBrowserSpeak(text);
-        return;
-      }
-    }
-    fallbackBrowserSpeak(text);
-  }
-
-  function fallbackBrowserSpeak(text) {
+  function speak(text) {
     if (!('speechSynthesis' in window)) { setMode('IDLE'); return; }
+    speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.rate = parseFloat(setRate.value) || 1.02;
     utter.pitch = parseFloat(setPitch.value) || 0.94;
@@ -961,7 +917,7 @@
     speechSynthesis.speak(utter);
   }
 
-  /* Core Canvas */
+  /* Red Core Canvas */
   const canvas = document.getElementById('coreCanvas');
   const ctx = canvas.getContext('2d');
   let angle = 0;
