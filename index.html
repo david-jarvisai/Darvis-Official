@@ -1,0 +1,979 @@
+<html<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Darvis // Autonomous Neural Interface</title>
+<style>
+  :root {
+    --bg-deep: #02060d;
+    --jarvis-blue: #00d4ff;
+    --jarvis-blue-dim: rgba(0, 212, 255, 0.16);
+    --jarvis-blue-border: rgba(0, 212, 255, 0.35);
+    --core-red: #ff2233;
+    --core-red-glow: rgba(255, 34, 51, 0.65);
+    --text-light: #e6f7ff;
+    --text-muted: #7ab8d9;
+    --panel-bg: rgba(3, 14, 28, 0.78);
+    --font-mono: 'SF Mono', 'Fira Code', 'Consolas', 'Courier New', monospace;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg-deep);
+    color: var(--text-light);
+    font-family: var(--font-sans);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(circle at 50% 50%, rgba(255, 34, 51, 0.08) 0%, transparent 45%),
+      radial-gradient(circle at 15% 50%, rgba(0, 212, 255, 0.08) 0%, transparent 40%),
+      radial-gradient(circle at 85% 50%, rgba(0, 212, 255, 0.08) 0%, transparent 40%),
+      linear-gradient(rgba(0, 212, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 212, 255, 0.04) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .hud {
+    position: relative;
+    z-index: 1;
+    height: 100dvh;
+    display: grid;
+    grid-template-columns: 300px 1fr 320px;
+    gap: 14px;
+    padding: 14px;
+  }
+
+  .panel {
+    background: var(--panel-bg);
+    border: 1px solid var(--jarvis-blue-border);
+    border-radius: 14px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 0 28px rgba(0, 212, 255, 0.08), inset 0 0 20px rgba(0, 212, 255, 0.05);
+  }
+
+  .panel-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--jarvis-blue-border);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--jarvis-blue);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+  }
+
+  .panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+  }
+
+  .chat-log {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .msg {
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    animation: slideIn 0.25s ease;
+    word-wrap: break-word;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.user {
+    background: rgba(0, 212, 255, 0.14);
+    border: 1px solid rgba(0, 212, 255, 0.38);
+    align-self: flex-end;
+    color: #ffffff;
+  }
+
+  .msg.ai {
+    background: rgba(255, 34, 51, 0.09);
+    border: 1px solid rgba(255, 34, 51, 0.35);
+    border-left: 3px solid var(--core-red);
+    align-self: flex-start;
+    color: #ffe8ea;
+  }
+
+  .msg-meta {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+    color: var(--jarvis-blue);
+  }
+
+  .msg.ai .msg-meta { color: var(--core-red); }
+
+  .clear-btn {
+    background: transparent;
+    border: 1px solid var(--jarvis-blue-border);
+    color: var(--jarvis-blue);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+  }
+  .clear-btn:hover { background: var(--jarvis-blue-dim); }
+
+  .center-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  #coreCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .core-center-ui {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .core-title {
+    font-family: var(--font-mono);
+    font-size: 1.85rem;
+    font-weight: 800;
+    letter-spacing: 0.28em;
+    color: var(--core-red);
+    text-shadow: 0 0 18px var(--core-red-glow), 0 0 36px rgba(255, 34, 51, 0.35);
+    margin-bottom: 6px;
+  }
+
+  .core-state {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.22em;
+    color: #ff99a1;
+    margin-bottom: 12px;
+  }
+
+  .timer-pill {
+    display: none;
+    pointer-events: auto;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--core-red);
+    background: rgba(25, 4, 8, 0.85);
+    color: #ffb3ba;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    letter-spacing: 0.12em;
+    box-shadow: 0 0 18px rgba(255, 34, 51, 0.4);
+  }
+  .timer-pill.active { display: inline-flex; }
+  .timer-cancel {
+    background: transparent;
+    border: none;
+    color: var(--core-red);
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.85rem;
+  }
+
+  .talk-btn {
+    pointer-events: auto;
+    width: 92px;
+    height: 92px;
+    border-radius: 50%;
+    border: 2px solid var(--core-red);
+    background: radial-gradient(circle, rgba(255, 34, 51, 0.32), rgba(20, 2, 4, 0.85));
+    color: #fff;
+    font-size: 2rem;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 30px rgba(255, 34, 51, 0.45), inset 0 0 18px rgba(255, 34, 51, 0.3);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  }
+
+  .talk-btn:hover {
+    transform: scale(1.06);
+    box-shadow: 0 0 42px rgba(255, 34, 51, 0.75);
+  }
+
+  .talk-btn.listening {
+    background: var(--core-red);
+    color: #090102;
+    transform: scale(1.1);
+    box-shadow: 0 0 54px var(--core-red);
+  }
+
+  .live-transcript {
+    margin-top: 22px;
+    max-width: 82%;
+    min-height: 2.4em;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    color: #ffd6da;
+    text-shadow: 0 0 12px rgba(255, 34, 51, 0.4);
+  }
+
+  .talk-hint {
+    margin-top: 10px;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+  }
+
+  .setting-item {
+    margin-bottom: 13px;
+    padding-bottom: 11px;
+    border-bottom: 1px solid rgba(0, 212, 255, 0.14);
+  }
+  .setting-item:last-child { border-bottom: none; }
+
+  .setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .setting-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    color: var(--jarvis-blue);
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .setting-sub {
+    font-size: 0.69rem;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  .switch {
+    position: relative;
+    width: 42px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid var(--jarvis-blue-border);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: 0.25s;
+  }
+  .slider::before {
+    content: "";
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    left: 2px;
+    top: 2px;
+    background: var(--text-light);
+    border-radius: 50%;
+    transition: 0.25s;
+  }
+  .switch input:checked + .slider {
+    background: rgba(0, 212, 255, 0.35);
+    border-color: var(--jarvis-blue);
+    box-shadow: 0 0 10px rgba(0, 212, 255, 0.45);
+  }
+  .switch input:checked + .slider::before {
+    transform: translateX(20px);
+    background: var(--jarvis-blue);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--jarvis-blue);
+    cursor: pointer;
+  }
+
+  select, .text-input {
+    width: 100%;
+    background: rgba(0, 18, 36, 0.9);
+    border: 1px solid var(--jarvis-blue-border);
+    border-radius: 8px;
+    color: var(--text-light);
+    padding: 7px 9px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    outline: none;
+  }
+
+  .val-badge {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: #fff;
+  }
+
+  .persona-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .persona-btn {
+    background: rgba(0, 18, 36, 0.9);
+    border: 1px solid var(--jarvis-blue-border);
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 7px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .persona-btn.active {
+    background: rgba(0, 212, 255, 0.22);
+    border-color: var(--jarvis-blue);
+    color: #fff;
+    box-shadow: 0 0 10px rgba(0, 212, 255, 0.35);
+  }
+
+  @media (max-width: 960px) {
+    .hud {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr 180px auto;
+      overflow-y: auto;
+    }
+    .center-stage { min-height: 360px; order: -1; }
+  }
+</style>
+</head>
+<body>
+<div class="hud">
+  <!-- LEFT PANEL: CHAT LOG -->
+  <aside class="panel">
+    <div class="panel-header">
+      <span>CHAT LOG</span>
+      <button class="clear-btn" onclick="clearLog()">CLEAR</button>
+    </div>
+    <div class="panel-body chat-log" id="chatLog">
+      <div class="msg ai">
+        <div class="msg-meta">DARVIS // ONLINE</div>
+        Neural voice bus ready. Add an ElevenLabs TTS key + Voice ID in Setting 7 for studio-grade speech, or use local browser voices immediately.
+      </div>
+    </div>
+  </aside>
+
+  <!-- CENTER: RED DARVIS CORE -->
+  <main class="center-stage">
+    <canvas id="coreCanvas"></canvas>
+    <div class="core-center-ui">
+      <div class="core-title">Darvis</div>
+      <div class="core-state" id="coreState">STANDBY</div>
+
+      <div class="timer-pill" id="timerPill">
+        <span>⏱ <span id="timerDisplay">00:00</span></span>
+        <button class="timer-cancel" onclick="cancelTimer()" title="Cancel timer">✕</button>
+      </div>
+
+      <button class="talk-btn" id="talkBtn" onclick="toggleListening()" aria-label="Speak to Darvis">🎙</button>
+      <div class="live-transcript" id="liveTranscript">Tap the red core to speak.</div>
+      <div class="talk-hint" id="talkHint">FULL TALK MODE • NEURAL TTS + FALLBACK</div>
+    </div>
+  </main>
+
+  <!-- RIGHT PANEL: 7 SETTINGS -->
+  <aside class="panel">
+    <div class="panel-header">
+      <span>SETTINGS</span>
+      <span>7 MODULES</span>
+    </div>
+    <div class="panel-body">
+      <!-- 1. Persona -->
+      <div class="setting-item">
+        <span class="setting-label">1. VOICE PERSONA</span>
+        <div class="persona-toggle">
+          <button class="persona-btn active" id="btnJarvis" onclick="setPersona('jarvis')">JARVIS (UK)</button>
+          <button class="persona-btn" id="btnFriday" onclick="setPersona('friday')">FRIDAY (IE)</button>
+        </div>
+      </div>
+
+      <!-- 2. Auto-Listen Loop -->
+      <div class="setting-item">
+        <div class="setting-row">
+          <div>
+            <span class="setting-label" style="margin:0;">2. AUTO-LISTEN LOOP</span>
+            <div class="setting-sub">Listen again after speaking</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setAutoLoop" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 3. Speech Rate & Pitch -->
+      <div class="setting-item">
+        <div class="setting-row">
+          <span class="setting-label" style="margin:0;">3. RATE &amp; PITCH</span>
+          <span class="val-badge" id="rateVal">1.02x / 0.94</span>
+        </div>
+        <input type="range" id="setRate" min="0.7" max="1.4" step="0.02" value="1.02" oninput="updateRatePitchLabel()" />
+        <input type="range" id="setPitch" min="0.6" max="1.3" step="0.02" value="0.94" oninput="updateRatePitchLabel()" style="margin-top:6px;" />
+      </div>
+
+      <!-- 4. Local Browser Voice Fallback -->
+      <div class="setting-item">
+        <span class="setting-label">4. FALLBACK VOICE</span>
+        <select id="setVoice"></select>
+      </div>
+
+      <!-- 5. Core Pulse & HUD Audio -->
+      <div class="setting-item">
+        <div class="setting-row">
+          <span class="setting-label" style="margin:0;">5. PULSE &amp; HUD CHIMES</span>
+          <label class="switch">
+            <input type="checkbox" id="setChime" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <input type="range" id="setPulse" min="0.3" max="2.0" step="0.1" value="1.0" style="margin-top:8px;" />
+      </div>
+
+      <!-- 6. ElevenLabs TTS (Studio Voice Engine) -->
+      <div class="setting-item">
+        <span class="setting-label">6. NEURAL VOICE API (ELEVENLABS)</span>
+        <input class="text-input" id="setTtsKey" type="password" placeholder="[ELEVENLABS_API_KEY]" style="margin-bottom:6px;" />
+        <input class="text-input" id="setVoiceId" type="text" placeholder="[VOICE_ID]" style="margin-bottom:6px;" />
+        <input class="text-input" id="setTtsModel" type="text" value="eleven_multilingual_v2" />
+        <div class="setting-sub">Uses neural TTS when set; falls back to browser voice.</div>
+      </div>
+
+      <!-- 7. Optional Chat LLM API -->
+      <div class="setting-item">
+        <span class="setting-label">7. CHAT LLM API (OPTIONAL)</span>
+        <input class="text-input" id="setEndpoint" type="text" placeholder="[ENDPOINT]" style="margin-bottom:6px;" />
+        <input class="text-input" id="setApiKey" type="password" placeholder="[API_KEY]" />
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+  const state = {
+    mode: 'IDLE',
+    persona: 'jarvis',
+    isListening: false,
+    timerInterval: null,
+    timerEnd: null,
+    activeAudio: null
+  };
+
+  const chatLog = document.getElementById('chatLog');
+  const coreStateEl = document.getElementById('coreState');
+  const liveTranscript = document.getElementById('liveTranscript');
+  const talkBtn = document.getElementById('talkBtn');
+  const talkHint = document.getElementById('talkHint');
+  const timerPill = document.getElementById('timerPill');
+  const timerDisplay = document.getElementById('timerDisplay');
+
+  const btnJarvis = document.getElementById('btnJarvis');
+  const btnFriday = document.getElementById('btnFriday');
+  const setAutoLoop = document.getElementById('setAutoLoop');
+  const setRate = document.getElementById('setRate');
+  const setPitch = document.getElementById('setPitch');
+  const rateVal = document.getElementById('rateVal');
+  const setVoice = document.getElementById('setVoice');
+  const setChime = document.getElementById('setChime');
+  const setPulse = document.getElementById('setPulse');
+  const setTtsKey = document.getElementById('setTtsKey');
+  const setVoiceId = document.getElementById('setVoiceId');
+  const setTtsModel = document.getElementById('setTtsModel');
+  const setEndpoint = document.getElementById('setEndpoint');
+  const setApiKey = document.getElementById('setApiKey');
+
+  function updateRatePitchLabel() {
+    rateVal.textContent = `${Number(setRate.value).toFixed(2)}x / ${Number(setPitch.value).toFixed(2)}`;
+  }
+
+  function setPersona(p) {
+    state.persona = p;
+    btnJarvis.classList.toggle('active', p === 'jarvis');
+    btnFriday.classList.toggle('active', p === 'friday');
+    if (p === 'jarvis') {
+      setRate.value = 1.02;
+      setPitch.value = 0.94;
+    } else {
+      setRate.value = 1.05;
+      setPitch.value = 1.04;
+    }
+    updateRatePitchLabel();
+    populateVoices();
+    const msg = p === 'jarvis'
+      ? 'Jarvis persona engaged, sir. Standing by.'
+      : 'Friday persona online, boss. Ready.';
+    addLog('ai', msg);
+    liveTranscript.textContent = msg;
+    speak(msg);
+  }
+
+  function populateVoices() {
+    if (!('speechSynthesis' in window)) return;
+    const voices = speechSynthesis.getVoices();
+    setVoice.innerHTML = '';
+    const matchers = state.persona === 'jarvis'
+      ? [/daniel/i, /arthur/i, /oliver/i, /george/i, /ryan/i, /en-gb/i]
+      : [/moira/i, /emily/i, /siobhan/i, /en-ie/i, /serena/i, /kate/i, /en-gb/i];
+
+    let bestIndex = 0;
+    let bestScore = -1;
+    voices.forEach((v, idx) => {
+      const opt = document.createElement('option');
+      opt.value = v.name;
+      opt.textContent = `${v.name} (${v.lang})`;
+      setVoice.appendChild(opt);
+      matchers.forEach((rx, rIdx) => {
+        if (rx.test(v.name) || rx.test(v.lang)) {
+          const score = matchers.length - rIdx;
+          if (score > bestScore) { bestScore = score; bestIndex = idx; }
+        }
+      });
+    });
+    if (voices.length && setVoice.options[bestIndex]) setVoice.selectedIndex = bestIndex;
+  }
+  if ('speechSynthesis' in window) {
+    populateVoices();
+    speechSynthesis.onvoiceschanged = populateVoices;
+  }
+
+  let audioCtx = null;
+  function playChime(freq = 640, duration = 0.08) {
+    if (!setChime.checked) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (_) {}
+  }
+
+  function playAlarm() {
+    playChime(880, 0.18);
+    setTimeout(() => playChime(660, 0.18), 220);
+    setTimeout(() => playChime(880, 0.25), 440);
+  }
+
+  function setMode(m) {
+    state.mode = m;
+    coreStateEl.textContent = m === 'IDLE' ? 'STANDBY' : m;
+    talkBtn.classList.toggle('listening', m === 'LISTENING');
+    talkHint.textContent =
+      m === 'LISTENING' ? 'LISTENING... SPEAK NOW' :
+      m === 'THINKING' ? 'SYNTHESIZING RESPONSE...' :
+      m === 'SPEAKING' ? 'DARVIS IS SPEAKING...' :
+      'TAP THE RED CORE TO SPEAK';
+  }
+
+  function addLog(role, text) {
+    const div = document.createElement('div');
+    div.className = `msg ${role}`;
+    const meta = document.createElement('div');
+    meta.className = 'msg-meta';
+    meta.textContent = role === 'user' ? 'YOU' : 'DARVIS';
+    const body = document.createElement('div');
+    body.textContent = text;
+    div.appendChild(meta);
+    div.appendChild(body);
+    chatLog.appendChild(div);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+
+  function clearLog() {
+    chatLog.innerHTML = '';
+    addLog('ai', 'Chat log cleared. Standing by.');
+  }
+
+  /* Timers & Shortcuts */
+  function parseDurationToSeconds(text) {
+    const normalized = text.toLowerCase();
+    let total = 0;
+    const hr = normalized.match(/(\d+(?:\.\d+)?)\s*(?:hour|hours|hr|hrs)/);
+    const min = normalized.match(/(\d+(?:\.\d+)?)\s*(?:minute|minutes|min|mins)/);
+    const sec = normalized.match(/(\d+(?:\.\d+)?)\s*(?:second|seconds|sec|secs)/);
+    if (hr) total += parseFloat(hr[1]) * 3600;
+    if (min) total += parseFloat(min[1]) * 60;
+    if (sec) total += parseFloat(sec[1]);
+    return Math.round(total);
+  }
+
+  function formatRemaining(sec) {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    return h > 0
+      ? `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`
+      : `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+
+  function startTimer(seconds, label) {
+    cancelTimer(true);
+    state.timerEnd = Date.now() + seconds * 1000;
+    timerPill.classList.add('active');
+    timerDisplay.textContent = formatRemaining(seconds);
+    state.timerInterval = setInterval(() => {
+      const left = Math.max(0, Math.ceil((state.timerEnd - Date.now()) / 1000));
+      timerDisplay.textContent = formatRemaining(left);
+      if (left <= 0) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+        timerPill.classList.remove('active');
+        playAlarm();
+        const doneMsg = `Timer complete: ${label}.`;
+        addLog('ai', doneMsg);
+        liveTranscript.textContent = doneMsg;
+        speak(doneMsg);
+      }
+    }, 500);
+  }
+
+  function cancelTimer(silent = false) {
+    if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+    state.timerEnd = null;
+    timerPill.classList.remove('active');
+    if (!silent) {
+      const msg = 'Active timer cancelled.';
+      addLog('ai', msg);
+      liveTranscript.textContent = msg;
+      speak(msg);
+    }
+  }
+
+  function runShortcut(name) {
+    const cleanName = name.replace(/[.!?]+$/, '').trim();
+    if (!cleanName) return false;
+    setTimeout(() => {
+      window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(cleanName)}`;
+    }, 700);
+    return cleanName;
+  }
+
+  /* Knowledge Helpers */
+  async function fetchWikiAnswer(query) {
+    try {
+      const cleaned = query
+        .replace(/^(darvis|hey darvis)[, ]*/i, '')
+        .replace(/^(who is|who was|what is|what are|what was|tell me about|explain|where is|when was|define)\s+/i, '')
+        .replace(/[?.!]+$/g, '').trim();
+      if (!cleaned) return null;
+      const sRes = await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleaned)}&format=json&origin=*&srlimit=1`);
+      const sData = await sRes.json();
+      const topTitle = sData?.query?.search?.[0]?.title;
+      if (!topTitle) return null;
+      const sumRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topTitle)}`);
+      const sumData = await sumRes.json();
+      if (!sumData?.extract) return null;
+      const sentences = sumData.extract.match(/[^.!?]+[.!?]+/g) || [sumData.extract];
+      return sentences.slice(0, 2).join(' ').trim();
+    } catch (_) { return null; }
+  }
+
+  function tryMath(input) {
+    const q = input.toLowerCase()
+      .replace(/^(darvis[, ]*)/i, '')
+      .replace(/(what is|what's|calculate|compute|solve)/gi, '')
+      .replace(/times|multiplied by|x/gi, '*')
+      .replace(/divided by/gi, '/').replace(/plus/gi, '+').replace(/minus/gi, '-').trim();
+    if (/^[\d\s+\-*/().]+$/.test(q) && /[\d]/.test(q) && /[+\-*/]/.test(q)) {
+      try {
+        const res = Function(`"use strict"; return (${q})`)();
+        if (Number.isFinite(res)) return `That comes out to ${Number.isInteger(res) ? res : Number(res.toFixed(4))}.`;
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /* Speech Recognition */
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let micStream = null;
+
+  function createRecognition() {
+    if (!SpeechRecognition) return null;
+    const rec = new SpeechRecognition();
+    rec.lang = state.persona === 'friday' ? 'en-IE' : (navigator.language || 'en-GB');
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.onstart = () => { state.isListening = true; setMode('LISTENING'); liveTranscript.textContent = 'Listening...'; playChime(780, 0.08); };
+    rec.onresult = (event) => {
+      let interim = '', finalText = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const t = event.results[i][0].transcript;
+        if (event.results[i].isFinal) finalText += t; else interim += t;
+      }
+      liveTranscript.textContent = finalText || interim || 'Listening...';
+      if (finalText.trim()) handleUserSpeech(finalText.trim());
+    };
+    rec.onerror = () => { state.isListening = false; setMode('IDLE'); liveTranscript.textContent = 'Tap the red core to try again.'; };
+    rec.onend = () => { state.isListening = false; if (state.mode === 'LISTENING') setMode('IDLE'); };
+    return rec;
+  }
+
+  async function ensureMicAccess() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
+    try {
+      if (!micStream) micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      return true;
+    } catch (_) { setMode('IDLE'); liveTranscript.textContent = 'Microphone permission denied.'; return false; }
+  }
+
+  async function startListening() {
+    stopSpeech();
+    const ok = await ensureMicAccess();
+    if (!ok || !SpeechRecognition) return;
+    try { recognition = createRecognition(); recognition.start(); } catch (_) {}
+  }
+
+  function stopListening() {
+    if (recognition && state.isListening) { try { recognition.stop(); } catch (_) {} }
+    state.isListening = false;
+  }
+
+  function toggleListening() {
+    if ('speechSynthesis' in window) {
+      const unlock = new SpeechSynthesisUtterance('');
+      unlock.volume = 0;
+      speechSynthesis.speak(unlock);
+    }
+    if (state.isListening) { stopListening(); setMode('IDLE'); } else { startListening(); }
+  }
+
+  /* Intelligence Pipeline */
+  async function handleUserSpeech(text) {
+    addLog('user', text);
+    setMode('THINKING');
+
+    const q = text.toLowerCase().trim();
+    if (q.includes('cancel timer') || q.includes('stop timer') || q.includes('clear timer')) {
+      cancelTimer(true);
+      return respond('Timer cancelled.');
+    }
+    const timerMatch = text.match(/(?:darvis[, ]+)?set (?:a )?timer for (.+)/i);
+    if (timerMatch) {
+      const phrase = timerMatch[1].replace(/[.!?]+$/, '').trim();
+      const secs = parseDurationToSeconds(phrase);
+      if (secs > 0) { startTimer(secs, phrase); return respond(`Timer set for ${phrase}.`); }
+    }
+    const shortcutMatch = text.match(/(?:darvis[, ]+)?activate (.+)/i);
+    if (shortcutMatch) {
+      const name = runShortcut(shortcutMatch[1]);
+      if (name) return respond(`Activating ${name}.`);
+    }
+    if (q.includes('switch to friday')) { setPersona('friday'); return; }
+    if (q.includes('switch to jarvis')) { setPersona('jarvis'); return; }
+
+    const mathReply = tryMath(text);
+    if (mathReply) return respond(mathReply);
+
+    const ep = setEndpoint.value.trim();
+    const key = setApiKey.value.trim();
+    if (ep && key && !ep.includes('[ENDPOINT]') && !key.includes('[API_KEY]')) {
+      try {
+        const sysPrompt = state.persona === 'jarvis'
+          ? 'You are Darvis, a composed British butler AI. Respond concisely (1-2 sentences) for voice.'
+          : 'You are Darvis in Friday mode, a sharp Irish tactical AI. Respond concisely (1-2 sentences) for voice.';
+        const res = await fetch(ep, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+          body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'system', content: sysPrompt }, { role: 'user', content: text }] })
+        });
+        const data = await res.json();
+        const apiReply = data.choices?.[0]?.message?.content?.trim();
+        if (apiReply) return respond(apiReply);
+      } catch (_) {}
+    }
+
+    const wikiReply = await fetchWikiAnswer(text);
+    if (wikiReply) return respond(wikiReply);
+    return respond('No verified match found. Add an LLM API key in Setting 7 for broader reasoning.');
+  }
+
+  function respond(reply) {
+    addLog('ai', reply);
+    liveTranscript.textContent = reply;
+    speak(reply);
+  }
+
+  function stopSpeech() {
+    if (state.activeAudio) {
+      try { state.activeAudio.pause(); } catch (_) {}
+      state.activeAudio = null;
+    }
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+  }
+
+  /* Neural TTS (ElevenLabs) with Browser Speech Fallback */
+  async function speak(text) {
+    stopSpeech();
+    const ttsKey = setTtsKey.value.trim();
+    const voiceId = setVoiceId.value.trim();
+    const modelId = setTtsModel.value.trim() || 'eleven_multilingual_v2';
+
+    if (ttsKey && voiceId && !ttsKey.includes('[ELEVENLABS_API_KEY]') && !voiceId.includes('[VOICE_ID]')) {
+      try {
+        setMode('SPEAKING');
+        playChime(520, 0.06);
+        const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'xi-api-key': ttsKey
+          },
+          body: JSON.stringify({
+            text,
+            model_id: modelId,
+            voice_settings: { stability: 0.65, similarity_boost: 0.85 }
+          })
+        });
+        if (!res.ok) throw new Error('TTS request failed');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        state.activeAudio = audio;
+        audio.onended = () => {
+          URL.revokeObjectURL(url);
+          state.activeAudio = null;
+          setMode('IDLE');
+          if (setAutoLoop.checked) setTimeout(() => startListening(), 400);
+        };
+        audio.onerror = () => { URL.revokeObjectURL(url); fallbackBrowserSpeak(text); };
+        await audio.play();
+        return;
+      } catch (_) {
+        fallbackBrowserSpeak(text);
+        return;
+      }
+    }
+    fallbackBrowserSpeak(text);
+  }
+
+  function fallbackBrowserSpeak(text) {
+    if (!('speechSynthesis' in window)) { setMode('IDLE'); return; }
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = parseFloat(setRate.value) || 1.02;
+    utter.pitch = parseFloat(setPitch.value) || 0.94;
+    const chosen = speechSynthesis.getVoices().find(v => v.name === setVoice.value);
+    if (chosen) utter.voice = chosen;
+    utter.onstart = () => { setMode('SPEAKING'); playChime(520, 0.06); };
+    utter.onend = () => { setMode('IDLE'); if (setAutoLoop.checked) setTimeout(() => startListening(), 400); };
+    utter.onerror = () => setMode('IDLE');
+    speechSynthesis.speak(utter);
+  }
+
+  /* Core Canvas */
+  const canvas = document.getElementById('coreCanvas');
+  const ctx = canvas.getContext('2d');
+  let angle = 0;
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, rect.width * dpr);
+    canvas.height = Math.max(1, rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function draw() {
+    const w = canvas.width / (window.devicePixelRatio || 1);
+    const h = canvas.height / (window.devicePixelRatio || 1);
+    const cx = w / 2, cy = h / 2;
+    const baseR = Math.min(w, h) * 0.34;
+    const pulseMult = parseFloat(setPulse.value) || 1.0;
+
+    ctx.clearRect(0, 0, w, h);
+    const speed = state.mode === 'LISTENING' ? 0.045 : state.mode === 'THINKING' ? 0.075 : state.mode === 'SPEAKING' ? 0.038 : 0.012;
+    const pulse = (state.mode === 'SPEAKING' ? Math.sin(angle * 9) * 14 : state.mode === 'LISTENING' ? Math.sin(angle * 6) * 9 : Math.sin(angle * 2) * 3) * pulseMult;
+    angle += speed;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.strokeStyle = '#ff2233'; ctx.globalAlpha = 0.55; ctx.lineWidth = 2.5; ctx.setLineDash([22, 12, 6, 12]);
+    ctx.beginPath(); ctx.arc(0, 0, baseR + 28 + pulse * 0.6, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-angle * 1.5);
+    ctx.strokeStyle = '#ff3344'; ctx.globalAlpha = 0.9; ctx.lineWidth = 4;
+    for (let i = 0; i < 4; i++) {
+      const s = i * (Math.PI / 2) + 0.15;
+      ctx.beginPath(); ctx.arc(0, 0, baseR + 4 + pulse * 0.8, s, s + 1.05); ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle * 2.1);
+    ctx.strokeStyle = '#ff6673'; ctx.globalAlpha = 0.7; ctx.lineWidth = 1.8; ctx.setLineDash([8, 8]);
+    ctx.beginPath(); ctx.arc(0, 0, baseR * 0.78 + pulse * 0.4, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+
+    const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, baseR * 1.15 + pulse);
+    grad.addColorStop(0, 'rgba(255, 34, 51, 0.35)');
+    grad.addColorStop(0.5, 'rgba(255, 34, 51, 0.12)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(cx, cy, baseR * 1.15 + pulse, 0, Math.PI * 2); ctx.fill();
+
+    requestAnimationFrame(draw);
+  }
+  draw();
+</script>
+</body>
+</html>></html>
